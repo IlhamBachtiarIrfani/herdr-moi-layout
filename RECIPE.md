@@ -25,7 +25,7 @@ borders `#ffffff18`, accent `#96b2d7`). The layout draws its own title bar; macO
     with no gap between them and a thin line between inactive ones. The shown tab is open at the bottom, in the
     panes' `background`, and sits right on the pane below. A status dot for agents, `+`, then Files, Changes, PRs
     and Actions buttons on the right and a panel toggle (36 px). Draggable to move the window.
-  - **Body**, no padding and no rounded corners: main and the side panel touch the tab bar, the window edges and
+  - **Body**, no padding and no rounded corners (only the tabs keep 8 px top corners): main and the side panel touch the tab bar, the window edges and
     each other, with a 1 px `border` line between them.
     - **Main**: the active tab's panes, square, `background` fill, no border or focus line; split panes are
       separated by a 1 px gap that shows the block's `border` background. A 30 px header on top (`better-changes`): the
