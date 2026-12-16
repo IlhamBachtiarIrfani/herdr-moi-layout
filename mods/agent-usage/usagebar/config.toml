@@ -1,0 +1,10 @@
+# usagebar config for this pack's Agent Usage panel. The mod always uses this folder, so the
+# meters look the same on every machine: percentages show what is used, not what is left.
+
+[notify]
+# The panel posts toasts through herdr-app (usagebar notify --json); keep the herdr CLI
+# delivery and the Claude statusLine bridge from sending them too.
+delivery = "external"
+
+[ui]
+limit_percent = "used"

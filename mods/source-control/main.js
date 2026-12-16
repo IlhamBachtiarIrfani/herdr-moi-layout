@@ -22,7 +22,7 @@ const GLANCE_MS = 30000, GLANCE_AT_ONCE = 4;
 const DEFAULT_SETTINGS = {
   refresh: { status: "10s" },
   limits: { files: 200, diff_lines: 1500, line_length: 4000, commits_per_page: 50 },
-  default: { view: "tree", diff: "inline" },
+  default: { view: "flat", diff: "split" },
   panel: { toggle: false },
 };
 
@@ -112,7 +112,7 @@ class SourceControl extends View {
   init(_props, cx) {
     this.settings = DEFAULT_SETTINGS;
     this.view = localStorage.getItem("view") === "flat" ? "flat" : "tree";
-    this.diffLayout = shared("better-changes.diff-layout") ?? "inline";
+    this.diffLayout = shared("better-changes.diff-layout") ?? "split";
     this.menuOpen = false;
     this.menuFocus = cx.focus_handle();
     this.repos = [];          // roots listed, in order

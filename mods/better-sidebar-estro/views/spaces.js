@@ -34,7 +34,7 @@ const SPACE_SORTS = [
 ];
 const spaceSortOf = () => {
   const id = shared("spaces.sort");
-  return SPACE_SORTS.find((s) => s.id === id) ?? SPACE_SORTS[0];
+  return SPACE_SORTS.find((s) => s.id === (id ?? "name")) ?? SPACE_SORTS[0];
 };
 
 const USUAL_BRANCHES = new Set(["main", "master"]);

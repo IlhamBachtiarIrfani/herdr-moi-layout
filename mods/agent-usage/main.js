@@ -58,11 +58,12 @@ export default class AgentUsage extends View {
     this.watching = new Set(); this.watchedFiles = new Map(); this.fingerprints = new Map();
     this.lastWatchRefresh = 0; this.watchTrailing = false; this.watchDeadline = 0;
     this.generation = 0; this.rerun = false; this.tick = 0;
-    this.paths = { binary: `${home()}/.local/bin/usagebar`, configDir: `${home()}/.config/agent-usage` };
+    this.paths = { binary: `${home()}/.local/bin/usagebar`, configDir: `${appHome()}/mods/agent-usage/usagebar` };
     cx.spawn(async (cx) => {
       try {
         const local = JSON.parse((await readTextFile(`${appHome()}/mods/agent-usage/local.json`)) ?? "{}");
-        this.paths = { ...this.paths, ...local };
+        // The pack's own usagebar config, whatever local.json says, so the meters show "used" everywhere.
+        this.paths = { ...this.paths, ...local, configDir: `${appHome()}/mods/agent-usage/usagebar` };
       } catch { /* defaults */ }
       this.refresh(cx);
     });

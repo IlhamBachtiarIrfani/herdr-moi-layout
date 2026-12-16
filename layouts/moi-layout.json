@@ -1,7 +1,11 @@
 {
-  "link_handlers": ["editor-links"],
+  "link_handlers": [
+    "editor-links"
+  ],
   "title": "Moi",
   "preview": "layouts/moi-layout.svg",
+  "theme": "graphite",
+  "font_size": 12,
   "id": "root",
   "cloned_from": {
     "name": "estro",
@@ -49,7 +53,7 @@
             }
           },
           "size": {
-            "px": 160
+            "px": 204
           }
         },
         {
@@ -67,7 +71,7 @@
         }
       ],
       "size": {
-        "px": 268
+        "px": 336
       },
       "min": 44,
       "max": 480,
@@ -241,7 +245,7 @@
                 }
               ],
               "size": {
-                "px": 368
+                "px": 440
               },
               "min": 280,
               "max": 900

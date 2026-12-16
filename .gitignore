@@ -6,13 +6,34 @@
 !/RECIPE.md
 !/preview.png
 !/LICENSES/
+!/install.sh
+!/tools/
 !/layouts/
 /layouts/*
 !/layouts/moi-layout.json
 !/layouts/moi-layout.svg
 !/mods/
 /mods/*
-!/mods/agent-usage agent-usage-tabs better-changes better-config better-files better-search better-sidebar-estro better-tabs branch-issue branch-pr branch-switch editor-links file-editor git-diff git-graph go-to-file project-search quick-actions source-control status-branch/
+!/mods/agent-usage/
+!/mods/agent-usage-tabs/
+!/mods/better-changes/
+!/mods/better-config/
+!/mods/better-files/
+!/mods/better-search/
+!/mods/better-sidebar-estro/
+!/mods/better-tabs/
+!/mods/branch-issue/
+!/mods/branch-pr/
+!/mods/branch-switch/
+!/mods/editor-links/
+!/mods/file-editor/
+!/mods/git-diff/
+!/mods/git-graph/
+!/mods/go-to-file/
+!/mods/project-search/
+!/mods/quick-actions/
+!/mods/source-control/
+!/mods/status-branch/
 
 # Per machine: paths, built helpers, caches, type files
 /mods/agent-usage/local.json

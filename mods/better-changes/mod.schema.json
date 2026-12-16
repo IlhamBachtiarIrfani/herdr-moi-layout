@@ -152,7 +152,7 @@
                 "inline": "Inline",
                 "split": "Side by side"
               },
-              "default": "inline"
+              "default": "split"
             }
           }
         },
