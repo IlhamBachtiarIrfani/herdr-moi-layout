@@ -254,21 +254,22 @@ export default class AgentUsage extends View {
   }
 
   header(t, count, cx) {
-    const seg = (id, label, on, action) => div().id(id).h(22).px(8).flex().items_center().rounded(5).text_size(12)
+    const seg = (id, label, on, action) => div().id(id).h(20).px(6).flex().items_center().rounded(4).text_size(11.5)
       .bg(on ? t.raised : t.background).border_1().border_color(on ? t.border : t.background).text_color(on ? t.foreground : t.muted)
       .cursor_pointer().on_click(action).child(label);
-    return h_flex().h(42).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border)
-      .child(div().font_semibold().child("Agent Usage"))
+    // Sized like the pane and side panel headers: 30 px, 12 px text, 20 px buttons.
+    return h_flex().h(30).flex_none().px(10).gap(8).text_size(12).items_center().border_b(1).border_color(t.border)
+      .child(div().font_medium().text_color(t.foreground).child("Agent Usage"))
       .child(div().flex_1())
-      .when(!this.only, (el) => el.child(h_flex().p(2).gap(2).rounded(7).bg(t.chrome)
+      .when(!this.only, (el) => el.child(h_flex().p(2).gap(2).rounded(6).bg(t.chrome)
         .child(seg("filter-open", "Open panes", !this.all, (_e, cx) => this.setFilter(false, cx)))
         .child(seg("filter-all", "All", this.all, (_e, cx) => this.setFilter(true, cx)))))
       // Refresh as an icon; when it last read and how often shows on hover.
-      .child(div().id("refresh").size(26).flex_none().flex().items_center().justify_center().rounded(6).text_color(t.dim)
+      .child(div().id("refresh").size(20).flex_none().flex().items_center().justify_center().rounded(4).text_color(t.dim)
         .cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))
         .tooltip(`${footerText(this.updatedAt, this.busy, VISIBLE_MS)} · r`)
         .on_click((_e, cx) => { cx.stop_propagation(); this.refresh(cx); })
-        .child(this.busy ? svg("mods/agent-usage/refresh.svg").size(15).spin(900) : svg("mods/agent-usage/refresh.svg").size(15)));
+        .child(this.busy ? svg("mods/agent-usage/refresh.svg").size(14).spin(900) : svg("mods/agent-usage/refresh.svg").size(14)));
   }
 
   icon(family, t, size = 16) {
