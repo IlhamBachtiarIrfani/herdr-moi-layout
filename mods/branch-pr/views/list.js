@@ -16,6 +16,7 @@ import {
   PanelHeader,
   PanelTitle,
   Row,
+  shortPath,
   TextButton,
   TextField,
 } from "./ui.js";
@@ -105,7 +106,8 @@ export const listMethods = {
 
   listHeader() {
     return PanelHeader()
-      .child(PanelTitle("Pull requests", this.repo))
+      // One repo: its name. A folder holding several (each grouped below): the folder.
+      .child(PanelTitle("Pull requests", this.repos.length ? shortPath(this.sp?.folder) : this.repo))
       .child(this.refreshButton());
   },
 
