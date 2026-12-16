@@ -1,4 +1,4 @@
-import { hc, exec, notify, readTextFile, home, spaces, panes } from "herdr";
+import { hc, exec, notify, readTextFile, home, spaces, panes, shared, setShared } from "herdr";
 import { context, checkTarget, expand, usedVars, filterMatches, filterNeedsRepo, filterParts, asksOf, psq, windowsTools } from "./vars.js";
 import { writeRunFile, logRun, SHELL_LABEL } from "./store.js";
 import { jobKey, jobOf, isRunning, addJob, startTerminal, timeoutMin } from "./jobs.js";
@@ -102,6 +102,7 @@ async function fileArgv(p, path) {
 }
 
 const ACTIONS_TAB = "Actions";
+const DEPTHS_KEY = "quick-actions.pane-depths";
 
 async function app(command, args) {
   const r = await exec("herdr-app", ["do", command, JSON.stringify(args)]);
@@ -134,13 +135,23 @@ async function openInActionsTab(a, target, argv, ctx) {
     if (reply.pane) await app("pane.rename", { pane: reply.pane, name: a.name }).catch(() => null);
     return;
   }
-  // Each new action goes below the newest one.
+  // Split the tallest pane down, so heights stay within 2:1 of each other (and even at 2, 4, 8).
+  // Herdr gives no pane sizes: each pane's depth is how many times its space was halved,
+  // counted here. A pane we never split (the tab's first) is depth 0.
+  const depths = shared(DEPTHS_KEY) ?? {};
+  const depth = (p) => depths[p.pane] ?? 0;
+  const tallest = mine.reduce((best, p) => (depth(p) < depth(best) ? p : best));
   const reply = await app("pane.split", {
-    pane: mine.at(-1).pane,
+    pane: tallest.pane,
     direction: "down",
     argv: await inLoginShell(argv, target),
   });
-  if (reply.pane) await app("pane.rename", { pane: reply.pane, name: a.name }).catch(() => null);
+  if (reply.pane) {
+    const live = new Set(panes().map((p) => p.pane));
+    const kept = Object.fromEntries(Object.entries(depths).filter(([id]) => live.has(id)));
+    setShared(DEPTHS_KEY, { ...kept, [tallest.pane]: depth(tallest) + 1, [reply.pane]: depth(tallest) + 1 });
+    await app("pane.rename", { pane: reply.pane, name: a.name }).catch(() => null);
+  }
   await app("tab.select", { id: tab.id }).catch(() => null);
 }
 
