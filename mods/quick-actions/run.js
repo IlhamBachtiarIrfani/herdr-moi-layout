@@ -102,7 +102,7 @@ async function fileArgv(p, path) {
 }
 
 const ACTIONS_TAB = "Actions";
-const DEPTHS_KEY = "quick-actions.pane-depths";
+const GRIDS_KEY = "quick-actions.grids";
 
 async function app(command, args) {
   const r = await exec("herdr-app", ["do", command, JSON.stringify(args)]);
@@ -123,33 +123,48 @@ async function inLoginShell(argv, target) {
   return [shell, "-l", "-i", "-c", 'cd "$1" && shift && "$@"; exec "$0" -l', shell, folder, ...argv];
 }
 
-// Foreground runs share one "Actions" tab per space, each in its own pane, so running
-// several doesn't fill the bar with tabs. The first run makes the tab; later ones split it.
+// Foreground runs share "Actions" tabs, up to four actions each in a 2x2 grid, so running
+// several doesn't fill the bar with tabs. The first run makes the tab; the second goes to its
+// right, the third and fourth below those two; a fifth starts another Actions tab.
+// Herdr gives no pane geometry, so which pane holds which corner is kept here, per tab.
+const SLOTS = ["tl", "tr", "bl", "br"];
+// Where each corner comes from: the pane to split, and which way.
+const GROW = { tr: ["tl", "right"], bl: ["tl", "down"], br: ["tr", "down"], tl: ["bl", "down"] };
+
 async function openInActionsTab(a, target, argv, ctx) {
-  const tab = spaces().find((s) => s.id === target.space)?.tabs.find((t) => t.named && t.name === ACTIONS_TAB);
-  const mine = tab ? panes().filter((p) => p.tab === tab.id && p.terminal) : [];
+  const all = panes();
+  const live = new Set(all.map((p) => p.pane));
+  const grids = shared(GRIDS_KEY) ?? {};
+  const actionTabs = (spaces().find((s) => s.id === target.space)?.tabs ?? []).filter((t) => t.named && t.name === ACTIONS_TAB);
+  const slotsOf = (tab) => {
+    const mine = all.filter((p) => p.tab === tab.id && p.terminal).map((p) => p.pane);
+    const saved = Object.fromEntries(Object.entries(grids[tab.id] ?? {}).filter(([, id]) => mine.includes(id)));
+    // A tab from before the grid: its first pane is the top left, the rest are untracked.
+    if (!Object.keys(saved).length && mine.length) saved.tl = mine[0];
+    return { saved, count: mine.length };
+  };
+  const tab = actionTabs.find((t) => slotsOf(t).count < SLOTS.length);
+  const save = (tabId, slots) => {
+    const kept = Object.fromEntries(Object.entries(grids).filter(([, g]) => Object.values(g).some((id) => live.has(id))));
+    setShared(GRIDS_KEY, { ...kept, [tabId]: slots });
+  };
   // pane.split has no folder, and Windows has no sh to cd with: those get a tab of their own.
-  if (!mine.length || ctx.windows) {
-    const reply = await app("tab.new", { space: target.space, folder: target.folder, name: mine.length ? a.name : ACTIONS_TAB, argv });
+  if (!tab || ctx.windows) {
+    const reply = await app("tab.new", { space: target.space, folder: target.folder, name: ctx.windows && tab ? a.name : ACTIONS_TAB, argv });
     if (!reply.pane && !reply.tab) throw new Error("The action tab did not open.");
-    if (reply.pane) await app("pane.rename", { pane: reply.pane, name: a.name }).catch(() => null);
+    if (reply.pane) {
+      if (reply.tab && !ctx.windows) save(reply.tab, { tl: reply.pane });
+      await app("pane.rename", { pane: reply.pane, name: a.name }).catch(() => null);
+    }
     return;
   }
-  // Split the tallest pane down, so heights stay within 2:1 of each other (and even at 2, 4, 8).
-  // Herdr gives no pane sizes: each pane's depth is how many times its space was halved,
-  // counted here. A pane we never split (the tab's first) is depth 0.
-  const depths = shared(DEPTHS_KEY) ?? {};
-  const depth = (p) => depths[p.pane] ?? 0;
-  const tallest = mine.reduce((best, p) => (depth(p) < depth(best) ? p : best));
-  const reply = await app("pane.split", {
-    pane: tallest.pane,
-    direction: "down",
-    argv: await inLoginShell(argv, target),
-  });
+  const { saved } = slotsOf(tab);
+  const slot = SLOTS.find((k) => !saved[k]);
+  const [from, direction] = GROW[slot];
+  const base = saved[from] ?? Object.values(saved)[0];
+  const reply = await app("pane.split", { pane: base, direction, argv: await inLoginShell(argv, target) });
   if (reply.pane) {
-    const live = new Set(panes().map((p) => p.pane));
-    const kept = Object.fromEntries(Object.entries(depths).filter(([id]) => live.has(id)));
-    setShared(DEPTHS_KEY, { ...kept, [tallest.pane]: depth(tallest) + 1, [reply.pane]: depth(tallest) + 1 });
+    save(tab.id, { ...saved, [slot]: reply.pane });
     await app("pane.rename", { pane: reply.pane, name: a.name }).catch(() => null);
   }
   await app("tab.select", { id: tab.id }).catch(() => null);
