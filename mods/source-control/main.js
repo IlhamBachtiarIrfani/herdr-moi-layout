@@ -178,7 +178,7 @@ class SourceControl extends View {
       if (this.surveying !== folder) return;
       this.surveying = null;
       const moved = folder !== this.folder;
-      this.folder = folder; this.on = at.on ?? null; this.spaceId = at.space; this.here = found.here; this.repos = found.repos; this.linked = found.linked;
+      this.folder = folder; this.cwd = at.cwd ?? null; this.on = at.on ?? null; this.spaceId = at.space; this.here = found.here; this.repos = found.repos; this.linked = found.linked;
       this.noFolder = !at.cwd;
       this.reconcile(cx);
       if (moved) { this.glancedAt = 0; }
@@ -341,7 +341,7 @@ class SourceControl extends View {
     this.repos.forEach((root, i) => list.child(this.section(root, i, open.has(keyOf(root, this.on)), t)));
     return Panel({ id: MOD, framed: false })
       .child(PanelHeader()
-        .child(PanelTitle("Changes", shortPath(this.folder)))
+        .child(PanelTitle("Changes", shortPath(this.cwd)))
         .child(IconButton({ id: "refresh", icon: "refresh", label: "Refresh", header: true, onClick: (cx) => this.refreshAll(cx) }))
         .child(this.renderMore()))
       .child(list);
