@@ -19,6 +19,10 @@ IDLE = 15 * 60
 WIDTH, HEIGHT = 1080, 1440
 CSP = ("sandbox allow-same-origin; default-src 'none'; "
        "img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:")
+# The browser preview runs the page's scripts. They may load from the project and from CDNs, but
+# may not send anything out (fetch, XHR, WebSocket, beacons) or post forms elsewhere.
+BROWSER_CSP = ("default-src 'self' https: data: blob: 'unsafe-inline' 'unsafe-eval'; "
+               "connect-src 'self'; form-action 'self'; frame-ancestors 'none'")
 READ_REMOTE = '''
 root=$(realpath -- "$1") && file=$(realpath -- "$2") || exit 1
 case "$file" in "${root%/}/"*) ;; *) exit 1 ;; esac
@@ -47,7 +51,8 @@ class Project:
         return list(args)
 
     def read(self, relative):
-        if not relative or any(p in ("", ".", "..") or "\\" in p for p in relative.split("/")):
+        # No dotfiles or dot folders (.env, .git, ...): a previewed page never needs them.
+        if not relative or any(p in ("", ".", "..") or p.startswith(".") or "\\" in p for p in relative.split("/")):
             raise FileNotFoundError
         file = self.root / relative
         if self.draft and file == self.path:
@@ -109,8 +114,7 @@ class Request(http.server.BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         if ticket:
             self.send_header("Set-Cookie", f"{self.server.cookie}={self.server.token}; Path=/; HttpOnly; SameSite=Strict")
-        if self.server.static:
-            self.send_header("Content-Security-Policy", CSP)
+        self.send_header("Content-Security-Policy", CSP if self.server.static else BROWSER_CSP)
         self.end_headers()
         try:
             self.wfile.write(data)

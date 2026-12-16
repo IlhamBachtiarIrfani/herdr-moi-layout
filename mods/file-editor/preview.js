@@ -161,7 +161,9 @@ export async function readMedia(path, on, kind, info, previous, page) {
       if (!pages) throw new Error("This PDF has no pages");
       return await pdfPage({ dir, source, key: info.key, pages, kind }, page);
     }
-    const image = await raster(source, dir);
+    // The coder named from the extension (RASTER and INLINE_FORMAT list the same ones), so
+    // ImageMagick never picks a decoder from the file's content.
+    const image = await raster(source, dir, INLINE_FORMAT[extension], exec, false);
     return { ...image, dir, key: info.key, kind };
   } catch (error) {
     await discard(dir);
@@ -229,12 +231,12 @@ async function pngSize(file, run = exec) {
   return { width, height };
 }
 
-async function raster(source, dir, inlineFormat = null, run = exec) {
+async function raster(source, dir, inlineFormat = null, run = exec, inline = true) {
   // Header-only probes can succeed for broken images. Decode to a bounded PNG before
   // giving anything to GPUI, whose image element has no load/error callback.
   const file = `${dir}/image.png`, first = `${inlineFormat ? inlineFormat + ":" : ""}${source}[0]`;
   const sizeLimit = (width, height) => {
-    if (inlineFormat && width * height > MAX_INLINE_PIXELS) throw new RangeError("This image is too large to decode inline");
+    if (inline && inlineFormat && width * height > MAX_INLINE_PIXELS) throw new RangeError("This image is too large to decode inline");
   };
   if (app()?.platform === "macos") {
     try {
@@ -254,7 +256,7 @@ async function raster(source, dir, inlineFormat = null, run = exec) {
       // Use ImageMagick for formats this macOS version cannot decode.
     }
   }
-  const limits = inlineFormat ? ["-limit", "memory", "256MiB", "-limit", "map", "256MiB", "-limit", "disk", "0"] : [];
+  const limits = inline && inlineFormat ? ["-limit", "memory", "256MiB", "-limit", "map", "256MiB", "-limit", "disk", "0"] : [];
   try {
     const output = await checked("magick", ["identify", ...limits, "-ping", "-format", "%w %h", first], { timeout: 4000 }, run);
     const [width, height] = output.split(/\s+/).map(Number);

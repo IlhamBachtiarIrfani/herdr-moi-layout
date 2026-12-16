@@ -394,7 +394,7 @@ export const detailMethods = {
         const pr = prs.get(link.id);
         const COLORS = { danger: t.ansi1, waiting: t.ansi3, good: t.ansi2, none: t.dim };
         into.child(
-          Row({ id: `issue-link-${link.id}`, onClick: (cx) => cx.open_url(link.url) })
+          Row({ id: `issue-link-${link.id}`, onClick: (cx) => { if (/^https?:\/\//i.test(link.url)) cx.open_url(link.url); } })
             .tooltip(link.url)
             .child(Icon("link", 13).text_color(t.muted))
             .child(
