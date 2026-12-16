@@ -339,7 +339,7 @@ class SourceControl extends View {
     if (!this.repos.length)
       list.child(Message(this.folder === undefined || this.surveying ? "Looking for repositories…" : this.noFolder ? "No folder" : "Not a Git repository"));
     this.repos.forEach((root, i) => list.child(this.section(root, i, open.has(keyOf(root, this.on)), t)));
-    return Panel({ id: MOD })
+    return Panel({ id: MOD, framed: false })
       .child(PanelHeader()
         .child(div().flex_1().min_w(0).font_medium().child("Changes"))
         .child(IconButton({ id: "refresh", icon: "refresh", label: "Refresh", onClick: (cx) => this.refreshAll(cx) }))

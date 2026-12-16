@@ -744,10 +744,10 @@ export default class QuickActions extends View {
     // In a layout block (the Actions panel) there is no overlay: fill the block so the list scrolls.
     const fitted = !this.props.confirm && Boolean(this.props.overlay);
     const tall = this.view === "output" || (this.view === "edit" && this.draft);
-    // The panel is framed like Herdr's Changes and Files panels; the dialog keeps the popover look.
+    // In the panel it is flat like the Changes and Files panels; the dialog keeps the popover look.
     const inPanel = !this.props.confirm && !this.props.overlay;
     return v_flex().id("quick-actions").min_h(0).text_color(t.foreground)
-      .when(inPanel, (el) => el.bg(t.background).rounded(10).border_1().border_color(t.border).overflow_hidden())
+      .when(inPanel, (el) => el.bg(t.background).overflow_hidden())
       .when(!inPanel, (el) => el.bg(t.popover))
       .when(!fitted, (el) => el.size_full())
       .when(fitted, (el) => el.w_full().max_h(DIALOG_H).when(Boolean(tall), (el) => el.h(DIALOG_H)))

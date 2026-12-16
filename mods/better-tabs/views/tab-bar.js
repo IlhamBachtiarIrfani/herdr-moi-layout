@@ -92,7 +92,7 @@ export const tabBarMethods = {
       .pl(10)
       .pr(2)
       .gap(7)
-      .rounded_t(8)
+      .rounded_t(0)
       .items_center()
       .flex_none()
       .text_size(TEXT.tab)

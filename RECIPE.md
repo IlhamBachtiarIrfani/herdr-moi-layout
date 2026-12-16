@@ -1,7 +1,7 @@
 # Moi
 
 A dark, quiet layout for spending the day talking to coding agents, used with the mouse. Spaces and agents sit in a
-sidebar on the left, the agent's terminal fills the middle as a rounded card, and a side panel on the right switches
+sidebar on the left, the agent's terminal fills the middle edge to edge, flat, and a side panel on the right switches
 between Files, Changes, Pull requests and Actions. Files open in a real editor tab, or in a pane beside the agent, and
 a status bar shows the branch.
 
@@ -9,7 +9,7 @@ a status bar shows the branch.
 
 ## What you see
 
-Left to right, at zoom 1, in the layout's theme (Graphite: chrome `#101114`, cards `#17191d`,
+Left to right, at zoom 1, in the layout's theme (Graphite: chrome `#101114`, panes `#17191d`,
 borders `#ffffff18`, accent `#96b2d7`). The layout draws its own title bar; macOS window buttons sit at 12, 16.
 
 - **Sidebar**, 336 px (44 to 480, folds to a rail), on `chrome`:
@@ -25,12 +25,14 @@ borders `#ffffff18`, accent `#96b2d7`). The layout draws its own title bar; macO
     with no gap between them and a thin line between inactive ones. The shown tab is open at the bottom, in the
     panes' `background`, and sits right on the pane below. A status dot for agents, `+`, then Files, Changes, PRs
     and Actions buttons on the right and a panel toggle (36 px). Draggable to move the window.
-  - **Body** on `chrome`, 8 px padding at the sides and bottom (none at the top, so the shown tab meets the pane) and 8 px gaps:
-    - **Main**: the active tab's panes, each a card with 10 px corners, `background` fill, 1 px `border`, the
-      same on the focused one (no accent line), framed even when alone. A 30 px header on top (`better-changes`): the
+  - **Body**, no padding and no rounded corners: main and the side panel touch the tab bar, the window edges and
+    each other, with a 1 px `border` line between them.
+    - **Main**: the active tab's panes, square, `background` fill, no border or focus line; split panes are
+      separated by a 1 px gap that shows the block's `border` background. A 30 px header on top (`better-changes`): the
       program's icon, the pane name or the open file's name, its folder in grey, and +/- counts.
     - **Side panel**, 440 px (280 to 900), a stack of four: Files (tree), Changes (VS Code style: commit box,
-      Changes and Staged groups, one section per repo under the space's folder), Pull requests, Actions.
+      Changes and Staged groups, one section per repo under the space's folder), Pull requests, Actions. Each
+      panel is flat (`background`, no border or corners).
   - 28 px **status bar**: branch and ahead/behind on the left, space and folder on the right.
 
 ## How it behaves
@@ -61,7 +63,7 @@ borders `#ffffff18`, accent `#96b2d7`). The layout draws its own title bar; macO
     (`better-sidebar-estro`, `view: "lists"`), `usage` (`agent-usage`, `providers: ["claude","codex","agy"]`),
     `sidebar-footer` (`better-sidebar-estro`, `view: "footer"`).
   - `work` column: `tabs-row` row with `tabs` (`better-tabs`, `buttons` whose actions show `panel-body` children)
-    and `panel-toggle` (`better-sidebar-estro`, `view: "panel-toggle"`); `work-body` row (`padding: [0, 8]`, then an empty 8 px `work-bottom` row, since padding takes only two values) with `main`
+    and `panel-toggle` (`better-sidebar-estro`, `view: "panel-toggle"`); `work-body` row (1 px `border` divider, no padding) with `main`
     (`{ "tab": "active" }`, pane frame above, header mod `better-changes`) and `panel` column holding the
     `panel-body` stack (`better-files`, `source-control`, `branch-pr`, `quick-actions`); `status`
     (`status-branch`); `quick-actions-runner` (`quick-actions`, `part: "status"`, 0 px, runs actions).

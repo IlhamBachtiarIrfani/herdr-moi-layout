@@ -190,19 +190,11 @@
                     "position": "top"
                   },
                   "background": "background",
-                  "border": {
-                    "width": 1,
-                    "color": "border"
-                  },
-                  "focus": {
-                    "width": 1,
-                    "color": "border"
-                  },
-                  "radius": 10,
-                  "gap": 8,
+                  "gap": 1,
                   "lone": true
                 }
-              }
+              },
+              "background": "border"
             },
             {
               "id": "panel",
@@ -251,22 +243,10 @@
               "max": 900
             }
           ],
-          "padding": [
-            0,
-            8
-          ],
-          "gap": 8,
-          "background": "chrome"
-        },
-        {
-          "id": "work-bottom",
-          "type": "row",
-          "size": {
-            "px": 8
-          },
-          "background": "chrome",
-          "resizable": false,
-          "children": []
+          "divider": {
+            "width": 1,
+            "color": "border"
+          }
         },
         {
           "id": "status",

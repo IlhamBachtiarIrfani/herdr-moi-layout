@@ -36,10 +36,7 @@ export function Panel({ id }) {
     .overflow_hidden()
     .bg(t.background)
     .text_color(t.foreground)
-    .text_size(TEXT.body)
-    .rounded(10)
-    .border_1()
-    .border_color(t.border);
+    .text_size(TEXT.body);
 }
 
 export function PanelHeader() {
