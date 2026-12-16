@@ -1,4 +1,4 @@
-import { hc, exec, notify, readTextFile, home } from "herdr";
+import { hc, exec, notify, readTextFile, home, spaces, panes } from "herdr";
 import { context, checkTarget, expand, usedVars, filterMatches, filterNeedsRepo, filterParts, asksOf, psq, windowsTools } from "./vars.js";
 import { writeRunFile, logRun, SHELL_LABEL } from "./store.js";
 import { jobKey, jobOf, isRunning, addJob, startTerminal, timeoutMin } from "./jobs.js";
@@ -101,6 +101,35 @@ async function fileArgv(p, path) {
   return [tools.bash, path];
 }
 
+const ACTIONS_TAB = "Actions";
+
+async function app(command, args) {
+  const r = await exec("herdr-app", ["do", command, JSON.stringify(args)]);
+  const reply = r.stdout.trim() ? JSON.parse(r.stdout) : {};
+  if (r.code !== 0 || reply.error) throw new Error(reply.error?.message || reply.error || r.stderr.trim() || `${command} failed.`);
+  return reply;
+}
+
+// Foreground runs share one "Actions" tab per space, each in its own pane, so running
+// several doesn't fill the bar with tabs. The first run makes the tab; later ones split it.
+async function openInActionsTab(a, target, argv, ctx) {
+  const tab = spaces().find((s) => s.id === target.space)?.tabs.find((t) => t.named && t.name === ACTIONS_TAB);
+  const mine = tab ? panes().filter((p) => p.tab === tab.id && p.terminal) : [];
+  // pane.split has no folder, and Windows has no sh to cd with: those get a tab of their own.
+  if (!mine.length || ctx.windows) {
+    const reply = await app("tab.new", { space: target.space, folder: target.folder, name: mine.length ? a.name : ACTIONS_TAB, argv });
+    if (!reply.pane && !reply.tab) throw new Error("The action tab did not open.");
+    if (reply.pane) await app("pane.rename", { pane: reply.pane, name: a.name }).catch(() => null);
+    return;
+  }
+  // ponytail: splits the newest pane, right then down in turn (a spiral); a balanced grid
+  // would need pane sizes, which panes() doesn't give.
+  const inFolder = target.folder ? ["sh", "-c", 'cd "$1" && shift && exec "$@"', "sh", target.folder, ...argv] : argv;
+  const reply = await app("pane.split", { pane: mine.at(-1).pane, direction: mine.length % 2 ? "right" : "down", argv: inFolder });
+  if (reply.pane) await app("pane.rename", { pane: reply.pane, name: a.name }).catch(() => null);
+  await app("tab.select", { id: tab.id }).catch(() => null);
+}
+
 // Use the app command's argv entry point. No text or keys go to a terminal that is
 // already running, even if somebody opens a tab or starts an agent at the same time.
 export async function runAction(cx, a, target, answers = null) {
@@ -120,13 +149,7 @@ export async function runAction(cx, a, target, answers = null) {
       const address = await startTerminal({ argv, cwd: target.folder, on: target.machine, labels: { "quick-actions": a.id } });
       addJob(jobKey("run", a.id), { kind: "run", action: a.id, name: a.name, address, machine: target.machine });
       notify({ title: a.name, body: "Running in the background.", level: "info", timeout: 4000 });
-    } else {
-      const cmd = { space: target.space, folder: target.folder, name: a.name, argv };
-      const r = await exec("herdr-app", ["do", "tab.new", JSON.stringify(cmd)]);
-      if (r.code !== 0) throw new Error(r.stderr.trim() || "Could not open the action tab.");
-      const reply = JSON.parse(r.stdout);
-      if (!reply.tab) throw new Error(reply.error?.message || "The action tab did not open.");
-    }
+    } else await openInActionsTab(a, target, argv, ctx);
     logRun({ at: new Date().toISOString(), action: a.name, target, result: "ok" });
     return { background: p.background };
   } catch (e) {
