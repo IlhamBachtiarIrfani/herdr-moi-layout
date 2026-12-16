@@ -1,4 +1,4 @@
-// The two lists, and what sits around them: messages, the footer and refresh.
+// The two lists, and what sits around them: messages, the header and refresh.
 import { div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { theme } from "herdr";
@@ -105,8 +105,15 @@ export const listMethods = {
 
   listHeader() {
     return PanelHeader()
-      // One repo: its name. A folder holding several (each grouped below): how many.
-      .child(PanelTitle("Pull requests", this.repos.length ? `${this.repos.length} repos` : this.repo))
+      // When it last read; a folder holding several repos (grouped below) says how many first.
+      .child(
+        PanelTitle(
+          "Pull requests",
+          [this.repos.length && `${this.repos.length} repos`, this.busy ? "Updating…" : this.updatedLabel()]
+            .filter(Boolean)
+            .join(" · "),
+        ),
+      )
       .child(this.refreshButton());
   },
 
@@ -300,7 +307,7 @@ export const listMethods = {
     this.messages(root);
     if (this.view === "all") root.child(this.filters()).child(this.allList(t));
     else root.child(this.branchList(t));
-    return root.child(this.footer());
+    return root;
   },
 
   // Nothing works without `gh`, so this replaces everything below the tabs.
@@ -353,7 +360,7 @@ export const listMethods = {
             ),
         ),
     );
-    return root.child(this.footer());
+    return root;
   },
 
   // From opening a PR until it arrives, the content is only this.
@@ -363,34 +370,6 @@ export const listMethods = {
     if (this.showsBack(this.opening.number))
       root.child(h_flex().flex_none().px(8).py(5).child(this.backButton()));
     root.child(Busy(`Loading #${this.opening.number}…`));
-    return root.child(this.footer());
-  },
-
-  footer() {
-    const t = theme();
-    return h_flex()
-      .id("pr-footer")
-      .h(34)
-      .flex_none()
-      .px(14)
-      .gap(8)
-      .items_center()
-      .border_t(1)
-      .border_color(t.border)
-      .text_size(TEXT.caption)
-      .text_color(t.dim)
-      .child(
-        div()
-          .flex_1()
-          .min_w(0)
-          .truncate()
-          .child(this.branch || (this.repoLoading ? "Finding repository…" : "No repository")),
-      )
-      .child(
-        div()
-          .flex_none()
-          .tooltip(this.lastUpdated ? new Date(this.lastUpdated).toLocaleString() : "")
-          .child(this.busy ? "Updating…" : this.updatedLabel()),
-      );
+    return root;
   },
 };
