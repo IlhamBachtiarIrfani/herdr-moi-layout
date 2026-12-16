@@ -19,10 +19,13 @@ IDLE = 15 * 60
 WIDTH, HEIGHT = 1080, 1440
 CSP = ("sandbox allow-same-origin; default-src 'none'; "
        "img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:")
-# The browser preview runs the page's scripts. They may load from the project and from CDNs, but
-# may not send anything out (fetch, XHR, WebSocket, beacons) or post forms elsewhere.
-BROWSER_CSP = ("default-src 'self' https: data: blob: 'unsafe-inline' 'unsafe-eval'; "
-               "connect-src 'self'; form-action 'self'; frame-ancestors 'none'")
+# The browser preview runs the page's scripts. Code, styles and fonts may come from CDNs; anything
+# that could carry data out (requests, images, media, frames, forms) stays on this server.
+# ponytail: a script can still navigate the page away with data in the URL; no CSP stops that.
+BROWSER_CSP = ("default-src 'self' data: blob:; "
+               "script-src 'self' https: 'unsafe-inline' 'unsafe-eval'; style-src 'self' https: 'unsafe-inline'; "
+               "font-src 'self' https: data:; img-src 'self' data: blob:; media-src 'self' data: blob:; "
+               "connect-src 'self'; frame-src 'none'; form-action 'none'; frame-ancestors 'none'")
 READ_REMOTE = '''
 root=$(realpath -- "$1") && file=$(realpath -- "$2") || exit 1
 case "$file" in "${root%/}/"*) ;; *) exit 1 ;; esac
