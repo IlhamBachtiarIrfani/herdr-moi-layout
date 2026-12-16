@@ -26,8 +26,8 @@ borders `#ffffff18`, accent `#96b2d7`). The layout draws its own title bar; macO
     panes' `background`, and sits right on the pane below. A status dot for agents, `+`, then Files, Changes, PRs
     and Actions buttons on the right and a panel toggle (36 px). Draggable to move the window.
   - **Body** on `chrome`, 8 px padding at the sides and bottom (none at the top, so the shown tab meets the pane) and 8 px gaps:
-    - **Main**: the active tab's panes, each a card with 10 px corners, `background` fill, 1 px `border` and an
-      `accent` border on the focused one, framed even when alone. A 30 px header on top (`better-changes`): the
+    - **Main**: the active tab's panes, each a card with 10 px corners, `background` fill, 1 px `border`, the
+      same on the focused one (no accent line), framed even when alone. A 30 px header on top (`better-changes`): the
       program's icon, the pane name or the open file's name, its folder in grey, and +/- counts.
     - **Side panel**, 440 px (280 to 900), a stack of four: Files (tree), Changes (VS Code style: commit box,
       Changes and Staged groups, one section per repo under the space's folder), Pull requests, Actions.
