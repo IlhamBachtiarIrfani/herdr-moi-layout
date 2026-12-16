@@ -85,16 +85,13 @@ else
   fi
 fi
 
-# 4. The pull request and issue helpers, built from the Go source in each mod.
+# 4. The pull request helper, built from the Go source in branch-pr.
 if command -v go >/dev/null 2>&1; then
-  for pair in branch-pr:herdr-pr branch-issue:herdr-linear; do
-    m=${pair%%:*} out=${pair#*:}
-    (cd "$dest/mods/$m/helper" && go build -o "../bin/$out" .) && say "Built $m's helper."
-  done
+  (cd "$dest/mods/branch-pr/helper" && go build -o ../bin/herdr-pr .) && say "Built branch-pr's helper."
 else
-  say "Go isn't installed: Pull requests and issues stay empty until you install Go 1.23+ and run this again."
+  say "Go isn't installed: Pull requests stay empty until you install Go 1.23+ and run this again."
 fi
-command -v gh >/dev/null 2>&1 || say "gh isn't installed: Pull requests and issues need it (and 'gh auth login')."
+command -v gh >/dev/null 2>&1 || say "gh isn't installed: Pull requests need it (and 'gh auth login')."
 
 # 5. File icons from Flow Icons, if you own it and it's installed in VS Code or Cursor.
 if ls "$HOME"/.*/extensions/thang-nm.flow-icons-* >/dev/null 2>&1; then

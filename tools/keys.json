@@ -1,16 +1,10 @@
 {
   "global": {
     "cmd-alt-b": "mod.open:branch-switch",
-    "cmd-alt-p": "mod.open:better-search",
-    "cmd-shift-f": "project-search.toggle",
-    "f4": "project-search.next",
-    "shift-f4": "project-search.prev",
-    "cmd-o": "mod.open:go-to-file",
     "alt-q": "mod.open:quick-actions",
     "cmd-alt-,": "mod.open:better-config"
   },
   "mod:file-editor": {
-    "cmd-shift-f": "file-editor.search-project",
     "cmd-s": "file-editor.save",
     "ctrl-w": "file-editor.close",
     "cmd-w": "file-editor.close",
@@ -38,25 +32,10 @@
     "alt-shift-f3": "file-editor.prev-change"
   },
   "mod:file-editor > Input": {
-    "cmd-shift-f": "file-editor.search-project",
     "cmd-f": "file-editor.find",
     "ctrl-w": "file-editor.close",
     "cmd-w": "file-editor.close",
     "cmd-shift-v": "file-editor.preview",
     "ctrl-shift-v": "file-editor.preview"
-  },
-  "mod:project-search": {
-    "alt-up": "project-search.older",
-    "alt-down": "project-search.newer"
-  },
-  "mod:project-search > Input": {
-    "cmd-shift-f": "project-search.toggle",
-    "down": "project-search.list",
-    "tab": "project-search.tab",
-    "shift-tab": "project-search.back-tab"
-  },
-  "mod:go-to-file > Input": {
-    "up": "go-to-file.up",
-    "down": "go-to-file.down"
   }
 }

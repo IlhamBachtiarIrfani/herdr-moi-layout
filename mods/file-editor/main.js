@@ -27,7 +27,7 @@
 // commands (keys.json, section `mod:file-editor`): save, find, replace, find-next, find-prev,
 // escape, preview, wrap, close (the pane), history,
 // bold, italic, code, strike, link, bullets, numbers, tasks, comment,
-// line-up, line-down, duplicate, next-same, next-change, prev-change, search-project.
+// line-up, line-down, duplicate, next-same, next-change, prev-change.
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, Editor, EditorState, InputState, Input, TextareaState, Textarea, TextView, v_virtual_list, VirtualListScrollHandle, Scrollbar } from "gpui-base";
 import { props, shared, setShared, readTextFile, writeTextFile, exec, theme, settings, nextCommand, notify, keys, checking, panes, focused, spaces, layout, run, appHome, home, window as app } from "herdr";
@@ -48,8 +48,6 @@ const TITLE = "File Editor";
 const MOVED = "file-editor.moved", SHOWN = "file-editor.shown", GOTO = "file-editor.goto", GOTO_END = "file-editor.goto-end";
 // The diff pane (`git-diff`), which shows a file's history, and what it reads in shared state.
 const DIFF = "git-diff", DIFF_OPEN = "git-diff.open";
-// The Search panel (`project-search`), and what it reads in shared state (its header).
-const SEARCH = "project-search", ASK = "project-search.toggle-ask";
 // A request older than this was left by a window that closed before it was taken.
 const FRESH = 10000;
 // More text than this is shown cut short, and read-only.
@@ -933,13 +931,6 @@ export default class FileEditor extends View {
     }
     if (name === "next-change") return this.change(1, null, cx);
     if (name === "prev-change") return this.change(-1, null, cx);
-    if (name === "search-project") {
-      // What is selected, on one line, is what is looked for: as in the find bar.
-      const sel = d?.state && !d.preview ? d.state.selected_range() : null;
-      const picked = sel && sel.end > sel.start ? d.text.slice(sel.start, sel.end) : "";
-      setShared(ASK, { ...(picked && !picked.includes("\n") ? { query: picked } : {}), at: Date.now() });
-      return void run(`${SEARCH}.toggle`);
-    }
     if (name === "preview") {
       if (!d?.kind || !d.state) return;
       // Back to the text where the reader was in the page: what they selected last there.

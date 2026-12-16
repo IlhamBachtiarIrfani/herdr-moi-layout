@@ -12,8 +12,8 @@ a status bar shows the branch.
 Left to right, at zoom 1, in the layout's theme (Graphite: chrome `#101114`, panes `#17191d`,
 borders `#ffffff18`, accent `#96b2d7`). The layout draws its own title bar; macOS window buttons sit at 12, 16.
 
-- **Sidebar**, 336 px (44 to 480, folds to a rail), on `chrome`:
-  - 46 px top strip (Herdr's `workspace-chrome`), draggable to move the window.
+- **Sidebar**, 336 px (240 to 480; it never folds: no fold button, no key), on `chrome`:
+  - 46 px top strip: the Herdr mark and name, and a search button; draggable to move the window.
   - **Spaces**: one row per space with a color dot, its name and its branch on the right; its tabs listed under it.
     The shown space has the `selected` fill. Spaces fold from a chevron on each row.
   - **Agents**, with a count in the heading, grouped under Needs you, Done, Working and Idle: one row per agent with
@@ -59,30 +59,30 @@ borders `#ffffff18`, accent `#96b2d7`). The layout draws its own title bar; macO
 
 - `layouts/moi-layout.json` (cloned from munza's Estro): root `row`, `titlebar: "none"`, `background: "canvas"`,
   `terminal_padding: [14, 12]`, `link_handlers: ["editor-links"]`.
-  - `sidebar` column (`chrome`, not resizable): `brand` (`workspace-chrome`), `sidebar-lists`
+  - `sidebar` column (`chrome`, not resizable): `brand` (`better-sidebar-estro`, `view: "brand"`), `sidebar-lists`
     (`better-sidebar-estro`, `view: "lists"`), `usage` (`agent-usage`, `providers: ["claude","codex","agy"]`),
     `sidebar-footer` (`better-sidebar-estro`, `view: "footer"`).
   - `work` column: `tabs-row` row with `tabs` (`better-tabs`, `buttons` whose actions show `panel-body` children)
-    and `panel-toggle` (`better-sidebar-estro`, `view: "panel-toggle"`); `work-body` row (1 px `border` divider, no padding) with `main`
+    (no panel show/hide button); `work-body` row (1 px `border` divider, no padding) with `main`
     (`{ "tab": "active" }`, pane frame above, header mod `better-changes`) and `panel` column holding the
     `panel-body` stack (`better-files`, `source-control`, `branch-pr`, `quick-actions`); `status`
     (`status-branch`); `quick-actions-runner` (`quick-actions`, `part: "status"`, 0 px, runs actions).
-- Opened by those: `file-editor` (editor pane or tab), `git-graph`, `git-diff`, `branch-switch`, `go-to-file`,
-  `better-search`, `project-search`, `branch-issue`, `better-config`, `agent-usage-tabs`.
+- Opened by those: `file-editor` (editor pane or tab), `git-graph`, `git-diff`, `branch-switch`, `better-config`.
+  Nothing in the pack is reached only by a key: every part opens from something you click.
 - Every file opener goes through `mods/file-editor/open-file.js` (one copy per mod, kept identical). The editor finds
   its own pane by the tab's name or the `file-editor.shown` shared entry, since a mod pane can't read its pane id.
 - Shared state: `file-editor.shown`, `file-editor.goto`, `pane-heads` (what pane headers show), `projects.location`.
 - Commands: `tab.new {mod, props}`, `pane.split {mod, props}`, `tab.select`, `space.select`, `layout.toggle`,
   `layout.select`, `mod.open`.
-- Programs: `git`, `gh`, `rg`, `sh`, `open`, `osascript`, `sips`, `magick`, `pdftoppm`, a headless browser for
-  HTML previews; `usagebar` for usage, `herdr-pr` / `herdr-linear` helpers for pull requests and issues.
+- Programs: `git`, `gh`, `sh`, `open`, `osascript`, `sips`, `magick`, `pdftoppm`, a headless browser for
+  HTML previews; `usagebar` for usage, the `herdr-pr` helper for pull requests.
 - Art: `layouts/moi-layout.svg`, a drawing with made-up names; mod icons are in their folders.
 
 ## Watch out
 
 - Needs Herdr 0.1.21 or later. Built and used on macOS; Trash, Reveal in Finder and image previews (`sips`) are
   macOS paths, with fallbacks elsewhere.
-- `branch-pr` and `branch-issue` show nothing useful until their Go helpers are built from `helper/` into `bin/`
+- `branch-pr` shows nothing useful until its Go helper is built from `helper/` into `bin/`
   (`install.sh` does it; `bin/` is not in the repo).
 - `agent-usage` needs `~/.local/bin/usagebar` from senna-lang/herdr-agent-usage (`install.sh` fetches v0.5.32); a
   different path goes in `mods/agent-usage/local.json` (`binary`). Its config is always the mod's own

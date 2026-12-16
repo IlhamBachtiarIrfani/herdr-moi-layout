@@ -21,8 +21,8 @@ so it has written its own `keys.json`. The script is safe to run again. It:
 - adds the pack's keys (`tools/keys.json`) you don't have yet, and lists the ones where you already use the key;
 - installs `usagebar` for the usage meters, [senna-lang/herdr-agent-usage](https://github.com/senna-lang/herdr-agent-usage)
   v0.5.32, checked against its published SHA256 (an existing `~/.local/bin/usagebar` is kept);
-- builds the pull request and issue helpers from the Go source in `mods/branch-pr/helper` and
-  `mods/branch-issue/helper` (needs Go 1.23+; the panels also need `gh auth login`);
+- builds the pull request helper from the Go source in `mods/branch-pr/helper` (needs Go 1.23+; the panel also
+  needs `gh auth login`);
 - builds file icons from Flow Icons if you own it and have it in VS Code or Cursor (`tools/flow-icons.py`);
   otherwise the panels draw their own;
 - runs `herdr-app check` on every mod.
@@ -46,20 +46,19 @@ The layout brings its own look: Graphite, 12 px terminal text, a 336 px sidebar 
 - `file-editor`: the editor. Markdown opens rendered; images, PDFs, SVG and HTML show as previews. Unsaved
   text survives closing and restarting. Save, Preview and History buttons.
 - `editor-links`: Cmd-click a path in a terminal (`src/x.js:10`) to open it at that line.
-- `go-to-file`, `better-search`, `project-search`: quick open, search, and search and replace.
-- `branch-issue`: GitHub and Linear issues for the branch. `better-config`: the settings dialog.
-  `agent-usage-tabs`: used by the usage meters.
+- `better-config`: the settings dialog (the sliders button in the sidebar footer).
+- `git-graph` and `git-diff`: the graph button on each repo in Changes, and the diffs it opens.
 
 ## What the mods can do on your machine
 
 Mods are trusted code. Before installing, know that:
 
-- Almost every mod runs programs: `git` for the panels, `gh` for pull requests and issues, `rg`/`find` for
-  search, `open`/`osascript` to reveal and trash files, a browser for HTML previews.
+- Almost every mod runs programs: `git` for the panels, `gh` for pull requests, `find` for
+  file lists, `open`/`osascript` to reveal and trash files, a browser for HTML previews.
 - `agent-usage` runs `usagebar`, which reads your agents' local session files and asks their providers for your
   usage limits with your signed-in accounts.
-- `branch-pr` and `branch-issue` reach GitHub (through `gh`) and Linear.
-- The editor, Files and search read and write files in your projects, and the editor's previews run ImageMagick,
+- `branch-pr` reaches GitHub (through `gh`).
+- The editor and Files read and write files in your projects, and the editor's previews run ImageMagick,
   `sips`, Poppler and a headless browser on the files you open.
 
 ## Credits and licenses
@@ -68,15 +67,12 @@ Most of this pack is other people's work, changed for it. Every mod below was mo
 originals are at the links. Their licenses are in `LICENSES/` and in the mod folders.
 
 - [munza/herdr-mods](https://github.com/munza/herdr-mods) (Tawsif Aqib, Apache-2.0): the Estro layout this one
-  started from, `better-sidebar-estro`, `better-tabs`, `better-changes`, `better-files`, `better-search`,
-  `better-config`, `branch-pr`, `branch-issue`, and the Go helpers in `branch-pr/helper` and `branch-issue/helper`
-  (copied unchanged from commit `cb75c44`).
+  started from, `better-sidebar-estro`, `better-tabs`, `better-changes`, `better-files`,
+  `better-config`, `branch-pr`, and the Go helper in `branch-pr/helper` (copied unchanged from commit `cb75c44`).
 - [stefanoginella/herdr-powertools](https://github.com/stefanoginella/herdr-powertools) (Stefano Ginella,
-  Apache-2.0): `file-editor`, `editor-links`, `git-diff`, `git-graph` (from `git-panel`), `go-to-file`,
-  `project-search`.
+  Apache-2.0): `file-editor`, `editor-links`, `git-diff`, `git-graph` (from `git-panel`).
 - [dougcunha/herdr-mods](https://github.com/dougcunha/herdr-mods) (Douglas Cunha, MIT): `quick-actions`.
-- [senna-lang/herdr-agent-usage](https://github.com/senna-lang/herdr-agent-usage) (senna, MIT): `agent-usage`,
-  `agent-usage-tabs`.
+- [senna-lang/herdr-agent-usage](https://github.com/senna-lang/herdr-agent-usage) (senna, MIT): `agent-usage`.
 - [Herdr](https://herdr.dev) (Apache-2.0): `status-branch` is a changed copy of Herdr's `workspace-status`, and
   several mods adapt Herdr's shipped mods.
 - `source-control` and `branch-switch` were written for this pack.

@@ -14,28 +14,10 @@ import {
   shared,
   setShared,
   setAgentOrder,
-  window,
-  layout,
 } from "herdr";
-import { findNode } from "./find-node.js";
 import { loadSettings } from "../settings.js";
 import { DEFAULT_SETTINGS } from "../defaults.js";
 import { TEXT, Icon, IconButton, GroupHeader, Menu, MenuLabel, MenuOption } from "./ui.js";
-
-// The sidebar's rail goes by its width, not a flag: dragging its edge narrows it too.
-const narrow = () => (findNode(layout(), "sidebar")?.size?.px ?? Infinity) < 160;
-
-// To the rail (on macOS wide enough for the traffic lights), or back to the width it had.
-function toggleSidebar() {
-  const width = findNode(layout(), "sidebar")?.size?.px;
-  if (!narrow()) setShared("sidebar.width", width);
-  // Mods edited before the rail went by width still read the flag.
-  setShared("sidebar.collapsed", !narrow());
-  run("layout.resize", {
-    id: "sidebar",
-    px: narrow() ? (shared("sidebar.width") ?? 268) : window()?.platform === "macos" ? 76 : 44,
-  });
-}
 
 // Drops what an agent puts before its title: a status glyph or spinner and the
 // separator after it ("✦  Working", "⠋ - Thinking"), and Codex's blinking
@@ -408,9 +390,7 @@ export class Agents {
     const t = theme();
     const view = opts.view ?? this.readView();
     setAgentOrder(view.list.map((a) => a.address));
-    const rows = view.collapsed
-      ? view.list.flatMap((a, i) => this.agentWithSubs(a, i, view, t))
-      : view.groups.flatMap((group, index) => this.groupRows(group, index, view, t));
+    const rows = view.groups.flatMap((group, index) => this.groupRows(group, index, view, t));
 
     return v_flex()
       .size_full()
@@ -419,19 +399,18 @@ export class Agents {
       // Under the lists view's tabs, the tab bar's space divides it instead.
       .when(opts.heading !== false, (el) => el.border_t(1).border_color(t.border))
       .text_size(TEXT.body)
-      .when(!view.collapsed && opts.heading !== false, (el) => el.child(this.heading(view.sort, t)))
-      .when(view.list.length === 0 && !view.collapsed, (el) => el.child(this.emptyMessage(t)))
+      .when(opts.heading !== false, (el) => el.child(this.heading(view.sort, t)))
+      .when(view.list.length === 0, (el) => el.child(this.emptyMessage(t)))
       .child(
         v_flex()
           .id("ag-list")
           .flex_1()
           .min_h(0)
-          .px(view.collapsed ? 0 : 8)
+          .px(8)
           .overflow_y_scrollbar()
           .mode("always")
           .children(rows),
-      )
-      .when(view.collapsed, (el) => el.child(this.expandRow(t)));
+      );
   }
 
   // ── What to show ──────────────────────────────────────────────────────────
@@ -494,7 +473,6 @@ export class Agents {
       model: shown,
       now,
       byPriority,
-      collapsed: narrow(),
       shown: focus?.agent,
       shownTab: focus?.tab,
       list,
@@ -563,23 +541,6 @@ export class Agents {
       );
   }
 
-  // Under the compact rail, the way back to the full sidebar.
-  expandRow(t) {
-    return h_flex()
-      .h(28)
-      .items_center()
-      .justify_center()
-      .child(
-        div()
-          .id("collapse")
-          .text_size(TEXT.body)
-          .text_color(t.dim)
-          .hover((s) => s.text_color(t.foreground))
-          .on_click(toggleSidebar)
-          .child("»"),
-      );
-  }
-
   groupRows(group, index, view, t) {
     const members = this.folded.has(group.id)
       ? []
@@ -608,40 +569,10 @@ export class Agents {
   }
 
   agentWithSubs(a, i, view, t) {
-    if (view.collapsed) return [this.railRow(a, i, t)];
     const subs = this.tree(view.all, a.address, [], view.childrenByParent);
     const row = this.agentRow(a, subs, view, t);
     if (this.folded.has(a.address)) return [row];
     return [row, ...subs.map((s) => this.subRow(t, s, view.shown, view.byPriority))];
-  }
-
-  railRow(a, i, t) {
-    return h_flex()
-      .id(`ag-${a.address}`)
-      .h(26)
-      .px(8)
-      .flex_none()
-      .items_center()
-      .gap(4)
-      .hover((s) => s.bg(t.hover))
-      .on_click(() => run("pane.focus", { pane: a.pane }))
-      .child(
-        div()
-          .flex_1()
-          .min_w(0)
-          .whitespace_nowrap()
-          .text_right()
-          .text_color(t.muted)
-          .child(String(i + 1)),
-      )
-      .child(
-        h_flex()
-          .w(14)
-          .flex_none()
-          .items_center()
-          .justify_center()
-          .child(this.status(t, a, true)),
-      );
   }
 
   agentRow(a, subs, view, t) {

@@ -2,11 +2,6 @@
 // No herdr or gpui imports, so `node --test` can run it (model.test.js).
 // main.js holds the view and the herdr calls.
 
-// The command a toast runs to open this panel: the tab bar mod that hosts the
-// Usage button. local.json `openCommand` overrides it for layouts whose tab bar
-// is another clone (e.g. one combined with other mods).
-export const OPEN_COMMAND = "agent-usage-tabs.open-usage";
-
 // The program and arguments that run usagebar with the panel's config dir.
 // herdr-app's exec() takes no environment, so a POSIX host sets
 // HERDR_PLUGIN_CONFIG_DIR through /usr/bin/env. Windows has no /usr/bin/env:
@@ -157,15 +152,3 @@ export function errorText(message, binary, homeDir) {
     : String(message);
 }
 
-// The toasts of `notify --json` as herdr-app notify() arguments. `report` is
-// the last collect report (it maps a provider to its family icon).
-export function toastNotifications(toasts, report, openCommand) {
-  const families = new Map((report?.providers ?? []).map((p) => [p.providerId, p.family]));
-  return (toasts ?? []).map((toast) => ({
-    title: toast.title,
-    body: toast.body,
-    level: toast.level,
-    icon: FAMILIES[families.get(toast.providerId)]?.icon,
-    action: { name: openCommand ?? OPEN_COMMAND },
-  }));
-}

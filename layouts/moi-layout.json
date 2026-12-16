@@ -21,7 +21,10 @@
           "id": "brand",
           "type": "block",
           "content": {
-            "mod": "workspace-chrome"
+            "mod": "better-sidebar-estro",
+            "props": {
+              "view": "brand"
+            }
           },
           "size": {
             "px": 46
@@ -66,14 +69,14 @@
             }
           },
           "size": {
-            "px": 37
+            "px": 32
           }
         }
       ],
       "size": {
         "px": 336
       },
-      "min": 44,
+      "min": 240,
       "max": 480,
       "background": "chrome",
       "resizable": false
@@ -152,19 +155,6 @@
                 "weight": 1
               },
               "window_drag": true
-            },
-            {
-              "id": "panel-toggle",
-              "type": "block",
-              "content": {
-                "mod": "better-sidebar-estro",
-                "props": {
-                  "view": "panel-toggle"
-                }
-              },
-              "size": {
-                "px": 36
-              }
             }
           ],
           "size": {
@@ -255,7 +245,7 @@
             "mod": "status-branch"
           },
           "size": {
-            "px": 28
+            "px": 32
           }
         },
         {

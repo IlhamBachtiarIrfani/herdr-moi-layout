@@ -5,7 +5,7 @@
 // mod.json. Under properties.settings, each setting has the standard title, description,
 // type, default, enum, minimum and maximum, plus format "duration", "size", "key" or "json",
 // and x-step, x-unit and x-labels ({ "id": "Label" } for an enum). A "key" setting names, in
-// x-action, the keys.json action it binds ("mod.open:better-search"). A "json" setting is a
+// x-action, the keys.json action it binds ("mod.open:branch-switch"). A "json" setting is a
 // string holding JSON, edited in a multi-line box. mod.json's own settings block holds
 // only what the person changed. A key there the schema doesn't describe still shows.
 

@@ -15,14 +15,12 @@ import {
   setShared,
   watchFolder,
   window,
-  layout,
   checking,
 } from "herdr";
 import { PRStatusObserver, prPlaceKey, prAppearance } from "../git/pr-status.js";
 import { spaceFolder, checkoutKey, readCheckout } from "../git/checkouts.js";
 import { loadSettings, duration } from "../settings.js";
 import { DEFAULT_SETTINGS } from "../defaults.js";
-import { findNode } from "./find-node.js";
 import { TEXT, Icon, IconButton, Badge, Rail, Menu, MenuLabel, MenuOption } from "./ui.js";
 
 // How the spaces list is ordered, picked from the menu beside New space and kept in shared
@@ -60,15 +58,6 @@ const AVATAR_COLORS = {
   ansi2: "#3fae6a",
   ansi1: "#d9649a",
 };
-
-// A space speaks up only when something in it needs you.
-function glyph(status) {
-  return status === "blocked" || status === "done" ? "●" : "·";
-}
-
-function tone(t, status) {
-  return t[status] ?? t.unknown;
-}
 
 export class Spaces {
   // ── Lifecycle and refresh scheduling ──────────────────────────────────────
@@ -529,19 +518,17 @@ export class Spaces {
   }
 
   // The rows, under a header per machine once one isn't this computer.
-  grouped(t, collapsed) {
+  grouped(t) {
     const rows = this.ordered();
     // The shown space's group, so the list can scroll to it.
     this.shownGroup = null;
     // `under`, set by the lists view, adds rows beneath a space: its tabs and agents. A space
     // and its rows are one child of the list, so scrolling to it brings in all of them.
     const draw = (r) => {
-      const group = collapsed
-        ? this.compact(r, t)
-        : v_flex()
-            .flex_none()
-            .child(this.row(r, t))
-            .children(this.isFolded(r.w) ? [] : (this.under?.(r) ?? []));
+      const group = v_flex()
+        .flex_none()
+        .child(this.row(r, t))
+        .children(this.isFolded(r.w) ? [] : (this.under?.(r) ?? []));
       if (r.w.active) this.shownGroup = group;
       return [group];
     };
@@ -554,21 +541,28 @@ export class Spaces {
     ].sort();
     if (!remote.length) {
       return this.machineLoading(null) && !rows.length
-        ? [this.loadingRow(null, t, collapsed)]
+        ? [this.loadingRow(null, t)]
         : rows.flatMap(draw);
     }
     return [null, ...remote].flatMap((m) => {
-      const head = this.machineHeader(m, t, collapsed);
+      const head = this.machineHeader(m, t);
       const login = this.loginRow(m, t);
       const items = login ? [head, login] : [head];
       if (this.folded.has(m)) return items;
       const mine = rows.filter((r) => (r.w.machine ?? null) === m);
-      if (mine.length) return [...items, ...mine.flatMap(draw)];
+      // A machine we can't reach right now: its spaces stay listed, faded.
+      const offline = this.offline(m);
+      if (mine.length) return [...items, ...mine.flatMap(draw).map((el) => (offline ? el.opacity(0.45) : el))];
       const placeholder = this.machineLoading(m)
-        ? this.loadingRow(m, t, collapsed)
-        : this.newSpaceRow(m, t, collapsed);
+        ? this.loadingRow(m, t)
+        : this.newSpaceRow(m, t);
       return [...items, placeholder];
     });
+  }
+
+  // A remote machine we can't reach right now (this computer never is).
+  offline(m) {
+    return Boolean(m) && this.machines.find((k) => k.name === m)?.state !== "connected";
   }
 
   machineLoading(m) {
@@ -582,7 +576,7 @@ export class Spaces {
     );
   }
 
-  loadingRow(m, t, collapsed) {
+  loadingRow(m, t) {
     return div()
       .id(`machine-loading-${m ?? "local"}`)
       .h(28)
@@ -590,10 +584,10 @@ export class Spaces {
       .px(8)
       .text_size(TEXT.small)
       .text_color(t.dim)
-      .child(collapsed ? "…" : "Loading…");
+      .child("Loading…");
   }
 
-  newSpaceRow(m, t, collapsed) {
+  newSpaceRow(m, t) {
     return h_flex()
       .id(`machine-new-${m ?? "local"}`)
       .h(28)
@@ -607,7 +601,7 @@ export class Spaces {
       .hover((s) => s.bg(t.hover).text_color(t.foreground))
       .on_click(() => run("space.new", { machine: m ?? "" }))
       .child(Icon("plus", 12))
-      .when(!collapsed, (el) => el.child("New space there"));
+      .child("New space there");
   }
 
   // A machine that was rebuilt or replaced: one click connects to the new one.
@@ -718,7 +712,7 @@ export class Spaces {
     }
   }
 
-  machineHeader(m, t, collapsed) {
+  machineHeader(m, t) {
     const machine = this.machines.find((k) => k.name === m);
     const repair = this.reconnecting[m];
     const connected = !m || machine?.state === "connected";
@@ -728,7 +722,7 @@ export class Spaces {
       .id(`machine-${m ?? "local"}`)
       .h(26)
       .flex_none()
-      .px(collapsed ? 2 : 8)
+      .px(8)
       .gap(7)
       .items_center()
       .text_size(TEXT.caption)
@@ -736,16 +730,11 @@ export class Spaces {
       .cursor_pointer()
       .hover((s) => s.bg(t.hover))
       .on_click((_e, cx) => {
-        if (collapsed && login) {
-          run("app.settings", { section: "machines" });
-          return;
-        }
         if (!this.folded.delete(m)) this.folded.add(m);
         localStorage.setItem("machines.folded", JSON.stringify([...this.folded]));
         cx.notify();
       })
       .child(Icon(m ? "server" : "monitor", 13));
-    if (collapsed) return head;
     return head
       .child(
         div()
@@ -915,7 +904,7 @@ export class Spaces {
       .child(status.ready ? `#${pr.number} ✓` : `#${pr.number}`);
   }
 
-  prBadge(w, t, compact = false) {
+  prBadge(w, t) {
     const prs = this.checkoutPRs(w);
     if (!prs.length) return null;
     const badge = h_flex().gap(5).flex_none().items_center();
@@ -930,10 +919,10 @@ export class Spaces {
           .text_color(status.color)
           .tooltip(`${pr.repository}#${pr.number} · ${status.label}\n${pr.title}`)
           .child(Icon(`${status.icon}`).size(13).flex_none())
-          .when(!compact, (el) => el.child(this.prNumber(w, pr, status))),
+          .child(this.prNumber(w, pr, status)),
       );
     }
-    if (!compact && prs.length > 1)
+    if (prs.length > 1)
       badge.child(
         div()
           .text_size(TEXT.caption)
@@ -965,7 +954,7 @@ export class Spaces {
           .child(status.prs.length ? "PR may be stale" : "PR unavailable"),
       );
   }
-  // ── Expanded/compact rows and sidebar rendering ──────────────────────────
+  // ── Rows and sidebar rendering ──────────────────────────
 
   row({ w, i, g, tree }, t) {
     const status = this.checkoutStatus(w);
@@ -1132,7 +1121,8 @@ export class Spaces {
 
   avatar(w, t) {
     const color = (this.renderFrame?.colors ?? shared("space.colors") ?? {})[w.id] ?? "ansi6";
-    const fill = color.startsWith("#") ? color : (AVATAR_COLORS[color] ?? t[color]);
+    // Grey while its machine is unreachable, so the space reads as out of reach.
+    const fill = this.offline(w.machine) ? t.dim : color.startsWith("#") ? color : (AVATAR_COLORS[color] ?? t[color]);
     return h_flex()
       .size(18)
       .flex_none()
@@ -1144,26 +1134,6 @@ export class Spaces {
       .font_bold()
       .text_color("#ffffff")
       .child([...w.name][0]?.toUpperCase() ?? "?");
-  }
-
-  compact({ w, i }, t) {
-    const badge = this.prBadge(w, t, true);
-    return h_flex()
-      .id(`space-${w.id}`)
-      .h(26)
-      .flex_none()
-      .justify_center()
-      .gap(4)
-      .when(w.active, (el) => el.bg(t.raised))
-      .hover((s) => s.bg(t.hover))
-      .on_click(() => run("space.select", { id: w.id }))
-      .child(
-        div()
-          .text_color(w.active ? t.foreground : t.muted)
-          .child(String(i + 1)),
-      )
-      .when(Boolean(badge), (el) => el.child(badge))
-      .when(!badge, (el) => el.child(div().text_color(tone(t, w.status)).child(glyph(w.status))));
   }
 
   // Share avatar colors with Herdr's own space menus. Do this during data
@@ -1182,10 +1152,6 @@ export class Spaces {
       changed = true;
     }
     if (changed) setShared("space.colors", kept);
-  }
-
-  collapsed() {
-    return (this.width ?? findNode(layout(), "sidebar")?.size?.px ?? Infinity) < 160;
   }
 
   // Build one host snapshot per render pass so row helpers do not re-copy panes().
@@ -1242,23 +1208,15 @@ export class Spaces {
   render() {
     const t = theme();
     return this.withFrame(() => {
-      const collapsed = this.collapsed();
       return v_flex()
         .id("better-sidebar-root")
         .size_full()
         .min_h(0)
         .bg(t.chrome)
         .text_size(TEXT.body)
-        .on_size_change((size, cx) => this.resized(size, cx))
-        .child(this.header(t, collapsed))
-        .child(this.renderBody(t, collapsed));
+        .child(this.header(t))
+        .child(this.renderBody(t));
     });
-  }
-
-  resized(size, cx) {
-    const wasCollapsed = (this.width ?? Infinity) < 160;
-    this.width = size.width;
-    if (wasCollapsed !== this.width < 160) cx.notify();
   }
 
   newSpaceButton() {
@@ -1273,12 +1231,12 @@ export class Spaces {
   }
 
   // The sort menu, then New space, for the header and the lists view's tab bar.
-  headerButtons(collapsed = false, foldable = false) {
+  headerButtons(foldable = false) {
     return h_flex()
       .gap(2)
       .items_center()
-      .when(!collapsed && foldable, (el) => el.child(this.foldAllButton()))
-      .when(!collapsed, (el) => el.child(this.sortMenu()))
+      .when(foldable, (el) => el.child(this.foldAllButton()))
+      .child(this.sortMenu())
       .child(this.newSpaceButton());
   }
 
@@ -1318,7 +1276,7 @@ export class Spaces {
     });
   }
 
-  header(t, collapsed) {
+  header(t) {
     return h_flex()
       .h(31)
       .pl(16)
@@ -1327,12 +1285,12 @@ export class Spaces {
       .justify_between()
       .text_size(TEXT.label)
       .text_color(t.dim)
-      .when(!collapsed, (el) => el.child("Spaces"))
-      .child(this.headerButtons(collapsed));
+      .child("Spaces")
+      .child(this.headerButtons());
   }
 
-  renderBody(t, collapsed) {
-    const rows = [...(this.above?.() ?? []), ...this.grouped(t, collapsed)];
+  renderBody(t) {
+    const rows = [...(this.above?.() ?? []), ...this.grouped(t)];
     this.revealShown(rows);
     return v_flex()
       .id("spaces-list")
@@ -1353,8 +1311,8 @@ export class Spaces {
       .children(rows);
   }
 
-  body(t, collapsed, frame = null) {
-    return this.withFrame(() => this.renderBody(t, collapsed), frame);
+  body(t, frame = null) {
+    return this.withFrame(() => this.renderBody(t), frame);
   }
 
   // Once per change of the shown space, as from a key: scroll its group (its row, then its tabs

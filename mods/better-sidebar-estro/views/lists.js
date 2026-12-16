@@ -27,26 +27,23 @@ export class Lists {
 
   render() {
     const t = theme();
-    const collapsed = this.spaces.collapsed();
     const root = v_flex()
       .id("better-sidebar-lists")
       .size_full()
       .min_h(0)
       .bg(t.chrome)
-      .text_size(TEXT.body)
-      .on_size_change((size, cx) => this.spaces.resized(size, cx));
+      .text_size(TEXT.body);
     this.spaces.under = null;
     this.spaces.quiet = null;
     this.spaces.above = null;
-    // The rail has no room for tabs: both lists, as numbers.
-    if (!this.spaces.settings.combined || collapsed)
+    if (!this.spaces.settings.combined)
       return root
         .child(
           v_flex()
             .flex_1()
             .min_h(0)
-            .child(this.spaces.header(t, collapsed))
-            .child(this.spaces.body(t, collapsed)),
+            .child(this.spaces.header(t))
+            .child(this.spaces.body(t)),
         )
         .child(v_flex().flex_1().min_h(0).child(this.agents.render()));
 
@@ -101,7 +98,7 @@ export class Lists {
     this.spaces.quiet = (w) =>
       focusedSpaces.has(w.id) || w.tabs.some((tab) => tab.id === shownTab && !hasAgentTab.has(tab.id));
     const frame = this.spaces.createFrame({ sp: view.sp, ps: view.allPanes });
-    const body = this.spaces.body(t, false, frame);
+    const body = this.spaces.body(t, frame);
     setAgentOrder(order);
     return root.child(body);
   }
@@ -144,6 +141,6 @@ export class Lists {
           .child(tab("spaces", "Spaces", null))
           .child(tab("agents", "Agents", view.count)),
       )
-      .child(this.tab === "spaces" ? this.spaces.headerButtons(false, true) : this.agents.sortMenu());
+      .child(this.tab === "spaces" ? this.spaces.headerButtons(true) : this.agents.sortMenu());
   }
 }
