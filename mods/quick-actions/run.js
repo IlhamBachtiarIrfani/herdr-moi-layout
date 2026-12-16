@@ -134,11 +134,10 @@ async function openInActionsTab(a, target, argv, ctx) {
     if (reply.pane) await app("pane.rename", { pane: reply.pane, name: a.name }).catch(() => null);
     return;
   }
-  // ponytail: splits the newest pane, right then down in turn (a spiral); a balanced grid
-  // would need pane sizes, which panes() doesn't give.
+  // Each new action goes below the newest one.
   const reply = await app("pane.split", {
     pane: mine.at(-1).pane,
-    direction: mine.length % 2 ? "right" : "down",
+    direction: "down",
     argv: await inLoginShell(argv, target),
   });
   if (reply.pane) await app("pane.rename", { pane: reply.pane, name: a.name }).catch(() => null);

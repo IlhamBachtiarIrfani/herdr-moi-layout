@@ -39,7 +39,8 @@ export const paneHeaderMethods = {
     if (!p) return div();
 
     const isProgram = p.program?.agent || p.program?.shell;
-    const name = (isProgram && p.program.name) || p.title || p.program?.name || "shell";
+    // A name someone gave the pane (pane.rename) wins.
+    const name = p.name || (isProgram && p.program.name) || p.title || p.program?.name || "shell";
     const head = shared("pane-heads")?.[p.pane];
     const pic = head?.icon
       ? head.color
