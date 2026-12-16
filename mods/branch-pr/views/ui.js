@@ -135,16 +135,18 @@ export function IconButton({
   disabled = false,
   spinning = false,
   small = false,
+  header = false, // Matches the pane header's 20px buttons.
 }) {
   const t = theme();
+  const iconSize = header ? 14 : small ? 13 : 15;
   return div()
     .id(id)
-    .size(small ? 22 : 26)
+    .size(header ? 20 : small ? 22 : 26)
     .flex_none()
     .flex()
     .items_center()
     .justify_center()
-    .rounded(6)
+    .rounded(header ? 4 : 6)
     .text_color(t.dim)
     .accessibility_label(label)
     .tooltip(label)
@@ -157,7 +159,7 @@ export function IconButton({
           onClick(cx);
         }),
     )
-    .child(spinning ? Icon(icon, 15).spin(SPIN_MS) : Icon(icon, small ? 13 : 15));
+    .child(spinning ? Icon(icon, iconSize).spin(SPIN_MS) : Icon(icon, iconSize));
 }
 
 // A small labelled action, for a row with room to say what it does.

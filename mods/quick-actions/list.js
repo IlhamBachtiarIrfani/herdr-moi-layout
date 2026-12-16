@@ -88,10 +88,10 @@ export function listView(v, t, notice) {
       .child(div().px(5).py(1).rounded(4).border_1().border_color(t.border).text_size(10).text_color(t.muted).child(`${all.length} targets`))
       .child(div().flex_1())
       .child(div().min_w(0).truncate().text_size(11).text_color(t.dim).child(where))
-      .when(Boolean(c), (e) => e.child(div().id("qa-reload").size(22).flex_none().flex().items_center().justify_center()
-        .rounded(6).cursor_pointer().text_color(t.dim).hover((s) => s.bg(t.hover).text_color(t.foreground))
+      .when(Boolean(c), (e) => e.child(div().id("qa-reload").size(20).flex_none().flex().items_center().justify_center()
+        .rounded(4).cursor_pointer().text_color(t.dim).hover((s) => s.bg(t.hover).text_color(t.foreground))
         .tooltip("Read the Makefiles again").on_click((_e, cx) => v.reloadMake(cx))
-        .child(v.makeLoading ? svg(U.icon("refresh")).size(12).spin(900) : svg(U.icon("refresh")).size(12))))
+        .child(v.makeLoading ? svg(U.icon("refresh")).size(14).spin(900) : svg(U.icon("refresh")).size(14))))
       .when(Boolean(U.closeX(t)), (e) => e.child(U.closeX(t))))
     .when(Boolean(notice), (e) => e.child(div().px(14).py(6).text_size(11).text_color(t.blocked).child(notice)))
     .when(all.length > 0, (e) => e

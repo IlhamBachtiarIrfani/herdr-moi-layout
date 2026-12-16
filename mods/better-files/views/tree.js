@@ -155,18 +155,18 @@ export const treeMethods = {
       width: 200,
       trigger: div()
         .id("files-folder-trigger")
-        .size(26)
+        .size(20)
         .flex_none()
         .flex()
         .items_center()
         .justify_center()
-        .rounded(6)
+        .rounded(4)
         .text_color(t.dim)
         .cursor_pointer()
         .accessibility_label("Open this folder")
         .tooltip("Open this folder")
         .hover((el) => el.bg(t.hover).text_color(t.foreground))
-        .child(Icon("folder", 15)),
+        .child(Icon("folder", 14)),
       choices: [
         ...editors.map((e) => ({ id: editorId(e), label: `Open in ${e.name}` })),
         { id: FINDER, label: openFolderLabel(window()?.platform, ownFileManager()) },
@@ -242,6 +242,7 @@ export const treeMethods = {
             id: "files-refresh",
             icon: "refresh",
             label: "Refresh",
+            header: true,
             spinning: Boolean(this.loading),
             onClick: (cx) => this.refresh(cx),
           }),

@@ -118,6 +118,7 @@ export const sidebarMethods = {
           id: "refresh",
           icon: "refresh",
           label: "Refresh",
+          header: true,
           spinning: this.refreshSpinning,
           onClick: (cx) => this.refreshAll(cx),
         }),
@@ -165,7 +166,7 @@ export const sidebarMethods = {
         this.menuOpen = open;
         cx.notify();
       },
-      trigger: IconButton({ id: "more-trigger", icon: "more", label: "Options" }),
+      trigger: IconButton({ id: "more-trigger", icon: "more", label: "Options", header: true }),
       children: [
         MenuLabel("Changes"),
         ...VIEWS.map((v) =>
@@ -613,6 +614,7 @@ export const sidebarMethods = {
           id: "commit-back",
           icon: "chevron-left",
           label: "Back to commits",
+          header: true,
           onClick: (cx) => {
             this.selectedCommit = null;
             this.commitToken++;
@@ -636,6 +638,7 @@ export const sidebarMethods = {
           id: "commit-open",
           icon: "external-link",
           label: "Open on GitHub",
+          header: true,
           onClick: (cx) => cx.open_url(url),
         }),
       );

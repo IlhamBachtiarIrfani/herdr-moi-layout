@@ -342,7 +342,7 @@ class SourceControl extends View {
     return Panel({ id: MOD, framed: false })
       .child(PanelHeader()
         .child(div().flex_1().min_w(0).font_medium().child("Changes"))
-        .child(IconButton({ id: "refresh", icon: "refresh", label: "Refresh", onClick: (cx) => this.refreshAll(cx) }))
+        .child(IconButton({ id: "refresh", icon: "refresh", label: "Refresh", header: true, onClick: (cx) => this.refreshAll(cx) }))
         .child(this.renderMore()))
       .child(list);
   }

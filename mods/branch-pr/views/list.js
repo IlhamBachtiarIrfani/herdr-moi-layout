@@ -83,6 +83,7 @@ export const listMethods = {
       id: "pr-refresh",
       icon: "refresh",
       label: "Refresh pull requests",
+      header: true,
       spinning: Boolean(this.busy),
       disabled: this.busy || this.mutating,
       onClick: (cx) => this.refresh(cx),
