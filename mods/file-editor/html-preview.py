@@ -29,6 +29,7 @@ BROWSER_CSP = ("default-src 'self' data: blob:; "
 READ_REMOTE = '''
 root=$(realpath -- "$1") && file=$(realpath -- "$2") || exit 1
 case "$file" in "${root%/}/"*) ;; *) exit 1 ;; esac
+case "${file#"${root%/}/"}" in .*|*/.*) exit 1 ;; esac
 [ -f "$file" ] && head -c "$3" "$file"
 '''
 
@@ -67,7 +68,9 @@ class Project:
             )
         else:
             file = file.resolve()
-            if not file.is_relative_to(self.root) or not file.is_file():
+            # Checked again where a symlink leads: a link to .env is still a dotfile.
+            if (not file.is_relative_to(self.root) or not file.is_file()
+                    or any(part.startswith(".") for part in file.relative_to(self.root).parts)):
                 raise FileNotFoundError
             with file.open("rb") as stream:
                 data = stream.read(MAX_ASSET + 1)
