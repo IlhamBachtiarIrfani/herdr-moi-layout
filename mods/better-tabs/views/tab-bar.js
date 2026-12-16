@@ -7,7 +7,8 @@ import { TEXT, Icon, IconButton, DropLine } from "./ui.js";
 
 const CHAR_WIDTH = 8; // Roughly, to size the drag preview.
 const TAB_HEIGHT = 29;
-const TAB_GAP = 6; // Wide enough for the drop line to stand clear of both tabs.
+const TAB_GAP = 6; // Between the tab strip, the + and the toolbar.
+const TAB_EXTRA = 60; // Icon, padding and close slot around the name.
 const BAR_HEIGHT = 42;
 const BAR_PADDING = BAR_HEIGHT - TAB_HEIGHT;
 
@@ -74,14 +75,19 @@ export const tabBarMethods = {
     run(event.delta.y > 0 ? "tab.prev" : "tab.next");
   },
 
-  tabItem(tab, space, ps, t) {
+  // Browser-style: every tab the same width, side by side with no gap; a thin line
+  // separates two inactive neighbours, and the active tab is a raised card.
+  tabItem(tab, space, ps, t, prev) {
     const icon = this.tabIcon(tab, ps, t);
     const drag = this.tabDrag;
+    const separator = prev && !prev.active && !tab.active;
     return h_flex()
       .id(`tab-${tab.id}`)
       .relative()
       .h(TAB_HEIGHT)
-      .px(10)
+      .w(this.settings.tabs.max_width + TAB_EXTRA)
+      .pl(10)
+      .pr(2)
       .gap(7)
       .rounded(7)
       .items_center()
@@ -109,7 +115,8 @@ export const tabBarMethods = {
       .when(Boolean(icon), (el) => el.child(icon))
       .child(
         div()
-          .max_w(this.settings.tabs.max_width)
+          .flex_1()
+          .min_w(0)
           .truncate()
           .tooltip(tab.name)
           .child(tab.zoomed ? `${tab.name} Z` : tab.name),
@@ -120,8 +127,11 @@ export const tabBarMethods = {
       .when(["blocked", "done"].includes(tab.status), (el) =>
         el.child(div().size(6).rounded(3).bg(t[tab.status])),
       )
-      // Inactive tabs keep the close button's 26px slot, so selecting a tab never widens it.
+      // Inactive tabs keep the close button's 26px slot, so names line up the same either way.
       .child(tab.active ? this.closeTabButton(tab) : div().size(26).flex_none())
+      .when(separator, (el) =>
+        el.child(div().absolute().left(-1).top(7).bottom(7).w(1).bg(t.border)),
+      )
       .when(drag?.active && drag.target?.id === tab.id, (el) =>
         el.child(DropLine(drag.target.after)),
       );
@@ -246,10 +256,9 @@ export const tabBarMethods = {
           .min_w(0)
           .h_full()
           .items_center()
-          .gap(TAB_GAP)
           .overflow_x_scroll()
           .track_scroll(this.tabScroll)
-          .children(tabs.map((tab) => this.tabItem(tab, space, ps, t))),
+          .children(tabs.map((tab, i) => this.tabItem(tab, space, ps, t, tabs[i - 1]))),
       )
       .child(this.newTabButton(tabs));
   },

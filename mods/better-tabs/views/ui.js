@@ -34,8 +34,7 @@ export function IconButton({ id, content, label, onClick }) {
     .child(content);
 }
 
-// Where a dragged tab would land: its own line in the gap between two tabs,
-// clear of their borders.
+// Where a dragged tab would land: a line on the edge between two tabs.
 export function DropLine(after) {
   const t = theme();
   return div()
@@ -46,6 +45,6 @@ export function DropLine(after) {
     .w(2)
     .rounded(1)
     .bg(t.accent)
-    .when(after, (el) => el.right(-4))
-    .when(!after, (el) => el.left(-4));
+    .when(after, (el) => el.right(-1))
+    .when(!after, (el) => el.left(-1));
 }
