@@ -10,91 +10,24 @@ Actions on the right. Files open in a real editor, in their own tab or beside th
 
 ## Install
 
-1. Copy `layouts/moi-layout.json` and `layouts/moi-layout.svg` into `~/.config/herdr-app/layouts/`, and every
-   folder in `mods/` into `~/.config/herdr-app/mods/`. Don't overwrite mods of yours with the same name:
-   rename the new one and its references instead.
-2. Optional helpers (each panel works without them, minus that feature):
-   - **Pull requests and issues** (`branch-pr`, `branch-issue`) need Go 1.23+ and `gh auth login`:
+    git clone https://github.com/IlhamBachtiarIrfani/herdr-moi-layout
+    sh herdr-moi-layout/install.sh
 
-         git clone --depth 1 https://github.com/munza/herdr-mods /tmp/herdr-mods
-         (cd /tmp/herdr-mods/branch-pr && go -C helper run ./install --update)
-         (cd /tmp/herdr-mods/branch-issue && go -C helper run ./install --update)
+Then pick **Moi** in Herdr's Settings > Look (`ctrl-shift-l` switches back). Start Herdr once before installing,
+so it has written its own `keys.json`. The script is safe to run again. It:
 
-     The installer also copies its own version of those two mods; copy this pack's `mods/branch-pr` and
-     `mods/branch-issue` back afterwards.
-   - **Usage meters** (`agent-usage`) need the `usagebar` program in `~/.local/bin`, built by
-     [senna-lang/herdr-agent-usage](https://github.com/senna-lang/herdr-agent-usage)'s
-     `scripts/herdr-app-install.sh install`. Then copy this pack's `mods/agent-usage` back over its own.
-   - **File icons:** install munza's `better-icons` mod for Material icons. Without it the panels draw their own.
-3. Merge these keys into your `~/.config/herdr-app/keys.json` (ask before replacing keys you already use):
+- copies `layouts/` and `mods/` into `~/.config/herdr-app`, first backing up any mod of yours with the same name
+  into `backup-moi-<time>/`;
+- adds the pack's keys (`tools/keys.json`) you don't have yet, and lists the ones where you already use the key;
+- installs `usagebar` for the usage meters, [senna-lang/herdr-agent-usage](https://github.com/senna-lang/herdr-agent-usage)
+  v0.5.32, checked against its published SHA256 (an existing `~/.local/bin/usagebar` is kept);
+- builds the pull request and issue helpers from the Go source in `mods/branch-pr/helper` and
+  `mods/branch-issue/helper` (needs Go 1.23+; the panels also need `gh auth login`);
+- builds file icons from Flow Icons if you own it and have it in VS Code or Cursor (`tools/flow-icons.py`);
+  otherwise the panels draw their own;
+- runs `herdr-app check` on every mod.
 
-```json
-{
-  "global": {
-    "cmd-alt-b": "mod.open:branch-switch",
-    "cmd-alt-p": "mod.open:better-search",
-    "cmd-shift-f": "project-search.toggle",
-    "f4": "project-search.next",
-    "shift-f4": "project-search.prev",
-    "cmd-o": "mod.open:go-to-file",
-    "alt-q": "mod.open:quick-actions",
-    "cmd-alt-,": "mod.open:better-config"
-  },
-  "mod:file-editor": {
-    "cmd-shift-f": "file-editor.search-project",
-    "cmd-s": "file-editor.save",
-    "ctrl-w": "file-editor.close",
-    "cmd-w": "file-editor.close",
-    "cmd-f": "file-editor.find",
-    "cmd-alt-f": "file-editor.replace",
-    "cmd-g": "file-editor.find-next",
-    "cmd-shift-g": "file-editor.find-prev",
-    "escape": "file-editor.escape",
-    "cmd-shift-v": "file-editor.preview",
-    "ctrl-shift-v": "file-editor.preview",
-    "cmd-b": "file-editor.bold",
-    "cmd-i": "file-editor.italic",
-    "cmd-e": "file-editor.code",
-    "cmd-k": "file-editor.link",
-    "cmd-shift-x": "file-editor.strike",
-    "cmd-shift-8": "file-editor.bullets",
-    "cmd-shift-7": "file-editor.numbers",
-    "cmd-shift-9": "file-editor.tasks",
-    "cmd-/": "file-editor.comment",
-    "alt-up": "file-editor.line-up",
-    "alt-down": "file-editor.line-down",
-    "cmd-shift-d": "file-editor.duplicate",
-    "cmd-d": "file-editor.next-same",
-    "alt-f3": "file-editor.next-change",
-    "alt-shift-f3": "file-editor.prev-change"
-  },
-  "mod:file-editor > Input": {
-    "cmd-shift-f": "file-editor.search-project",
-    "cmd-f": "file-editor.find",
-    "ctrl-w": "file-editor.close",
-    "cmd-w": "file-editor.close",
-    "cmd-shift-v": "file-editor.preview",
-    "ctrl-shift-v": "file-editor.preview"
-  },
-  "mod:project-search": {
-    "alt-up": "project-search.older",
-    "alt-down": "project-search.newer"
-  },
-  "mod:project-search > Input": {
-    "cmd-shift-f": "project-search.toggle",
-    "down": "project-search.list",
-    "tab": "project-search.tab",
-    "shift-tab": "project-search.back-tab"
-  },
-  "mod:go-to-file > Input": {
-    "up": "go-to-file.up",
-    "down": "go-to-file.down"
-  }
-}
-```
-
-4. Pick **Moi** in Settings > Look, or run `herdr-app do layout.switch '{"name":"moi-layout"}'`.
-   `ctrl-shift-l` switches back to your own layout.
+The layout brings its own look: Graphite, 12 px terminal text, a 336 px sidebar and a 440 px side panel.
 
 ## What's in it
 
@@ -136,7 +69,8 @@ originals are at the links. Their licenses are in `LICENSES/` and in the mod fol
 
 - [munza/herdr-mods](https://github.com/munza/herdr-mods) (Tawsif Aqib, Apache-2.0): the Estro layout this one
   started from, `better-sidebar-estro`, `better-tabs`, `better-changes`, `better-files`, `better-search`,
-  `better-config`, `branch-pr`, `branch-issue`.
+  `better-config`, `branch-pr`, `branch-issue`, and the Go helpers in `branch-pr/helper` and `branch-issue/helper`
+  (copied unchanged from commit `cb75c44`).
 - [stefanoginella/herdr-powertools](https://github.com/stefanoginella/herdr-powertools) (Stefano Ginella,
   Apache-2.0): `file-editor`, `editor-links`, `git-diff`, `git-graph` (from `git-panel`), `go-to-file`,
   `project-search`.

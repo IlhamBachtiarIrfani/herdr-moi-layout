@@ -9,16 +9,16 @@ a status bar shows the branch.
 
 ## What you see
 
-Left to right, at zoom 1, in the person's own theme (the drawing uses Graphite: chrome `#101114`, cards `#17191d`,
+Left to right, at zoom 1, in the layout's theme (Graphite: chrome `#101114`, cards `#17191d`,
 borders `#ffffff18`, accent `#96b2d7`). The layout draws its own title bar; macOS window buttons sit at 12, 16.
 
-- **Sidebar**, 268 px (44 to 480, folds to a rail), on `chrome`:
+- **Sidebar**, 336 px (44 to 480, folds to a rail), on `chrome`:
   - 46 px top strip (Herdr's `workspace-chrome`), draggable to move the window.
   - **Spaces**: one row per space with a color dot, its name and its branch on the right; its tabs listed under it.
     The shown space has the `selected` fill. Spaces fold from a chevron on each row.
   - **Agents**, with a count in the heading, grouped under Needs you, Done, Working and Idle: one row per agent with
     a status mark, its program, and its space and tab on the right.
-  - **Usage**, 160 px: one line per limit (Claude 5 h, week, Codex, agy), a percentage and a 5 px bar.
+  - **Usage**, 204 px: one line per limit (Claude 5 h, week, Codex, agy), a percentage and a 5 px bar.
   - 37 px footer: new space and settings.
 - **Work column**:
   - 42 px **tab bar** on `chrome`: the space's tabs (the shown one filled, a status dot for agents), `+`, then
@@ -27,7 +27,7 @@ borders `#ffffff18`, accent `#96b2d7`). The layout draws its own title bar; macO
     - **Main**: the active tab's panes, each a card with 10 px corners, `background` fill, 1 px `border` and an
       `accent` border on the focused one, framed even when alone. A 30 px header on top (`better-changes`): the
       program's icon, the pane name or the open file's name, its folder in grey, and +/- counts.
-    - **Side panel**, 368 px (280 to 900), a stack of four: Files (tree), Changes (VS Code style: commit box,
+    - **Side panel**, 440 px (280 to 900), a stack of four: Files (tree), Changes (VS Code style: commit box,
       Changes and Staged groups, one section per repo under the space's folder), Pull requests, Actions.
   - 28 px **status bar**: branch and ahead/behind on the left, space and folder on the right.
 
@@ -78,16 +78,18 @@ borders `#ffffff18`, accent `#96b2d7`). The layout draws its own title bar; macO
 
 - Needs Herdr 0.1.21 or later. Built and used on macOS; Trash, Reveal in Finder and image previews (`sips`) are
   macOS paths, with fallbacks elsewhere.
-- `branch-pr` and `branch-issue` show nothing useful until their Go helpers are built (`bin/` is not in the repo).
-  munza's installer overwrites those two mods with its own versions.
-- `agent-usage` needs `~/.local/bin/usagebar` from senna-lang/herdr-agent-usage; a different path goes in
-  `mods/agent-usage/local.json` (`binary`, `configDir`), which is per machine and not shipped.
+- `branch-pr` and `branch-issue` show nothing useful until their Go helpers are built from `helper/` into `bin/`
+  (`install.sh` does it; `bin/` is not in the repo).
+- `agent-usage` needs `~/.local/bin/usagebar` from senna-lang/herdr-agent-usage (`install.sh` fetches v0.5.32); a
+  different path goes in `mods/agent-usage/local.json` (`binary`). Its config is always the mod's own
+  `usagebar/config.toml`, so percentages show what is used.
 - File icons come from a `mods/better-icons` pack when present; otherwise the panels draw their own.
 - The Changes panel follows the focused pane's folder: a terminal that `cd`s into another project changes what it
   shows.
 - HTML previews in the browser may load scripts, styles and fonts from the web but images, requests and frames only
   from the project; dotfiles and links to them are never served.
-- The layout has no theme of its own; it follows the person's.
+- The layout sets Graphite and 12 px terminal text. Defaults follow the author's setup: flat Changes list,
+  side-by-side diffs, spaces sorted by name.
 
 ## Done when
 
