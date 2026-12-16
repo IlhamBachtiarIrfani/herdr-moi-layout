@@ -227,6 +227,9 @@ export const tabBarMethods = {
       .on_hover((hovered, cx) => {
         if (!hovered) this.cancelDrags(cx);
       })
+      // The line under the bar, drawn first so the active tab paints over it and stays
+      // open onto the pane below.
+      .child(div().absolute().left(0).right(0).bottom(0).h(1).bg(t.border))
       .child(this.renderTabList(t))
       .child(this.renderToolbar(t));
     if (window()?.buttons) bar.children(this.windowButtons());
