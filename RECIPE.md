@@ -21,9 +21,11 @@ borders `#ffffff18`, accent `#96b2d7`). The layout draws its own title bar; macO
   - **Usage**, 204 px: one line per limit (Claude 5 h, week, Codex, agy), a percentage and a 5 px bar.
   - 37 px footer: new space and settings.
 - **Work column**:
-  - 42 px **tab bar** on `chrome`: the space's tabs (the shown one filled, a status dot for agents), `+`, then
-    Files, Changes, PRs and Actions buttons on the right and a panel toggle (36 px). Draggable to move the window.
-  - **Body**, 8 px padding and gaps:
+  - 42 px **tab bar** on `chrome`, browser style: the space's tabs in one row that scrolls sideways, each 220 px
+    with no gap between them and a thin line between inactive ones. The shown tab is open at the bottom, in the
+    panes' `background`, and sits right on the pane below. A status dot for agents, `+`, then Files, Changes, PRs
+    and Actions buttons on the right and a panel toggle (36 px). Draggable to move the window.
+  - **Body** on `chrome`, 8 px padding at the sides and bottom (none at the top, so the shown tab meets the pane) and 8 px gaps:
     - **Main**: the active tab's panes, each a card with 10 px corners, `background` fill, 1 px `border` and an
       `accent` border on the focused one, framed even when alone. A 30 px header on top (`better-changes`): the
       program's icon, the pane name or the open file's name, its folder in grey, and +/- counts.
@@ -59,7 +61,7 @@ borders `#ffffff18`, accent `#96b2d7`). The layout draws its own title bar; macO
     (`better-sidebar-estro`, `view: "lists"`), `usage` (`agent-usage`, `providers: ["claude","codex","agy"]`),
     `sidebar-footer` (`better-sidebar-estro`, `view: "footer"`).
   - `work` column: `tabs-row` row with `tabs` (`better-tabs`, `buttons` whose actions show `panel-body` children)
-    and `panel-toggle` (`better-sidebar-estro`, `view: "panel-toggle"`); `work-body` row with `main`
+    and `panel-toggle` (`better-sidebar-estro`, `view: "panel-toggle"`); `work-body` row (`padding: [0, 8]`, then an empty 8 px `work-bottom` row, since padding takes only two values) with `main`
     (`{ "tab": "active" }`, pane frame above, header mod `better-changes`) and `panel` column holding the
     `panel-body` stack (`better-files`, `source-control`, `branch-pr`, `quick-actions`); `status`
     (`status-branch`); `quick-actions-runner` (`quick-actions`, `part: "status"`, 0 px, runs actions).

@@ -11,6 +11,8 @@ const TAB_GAP = 6; // Between the tab strip, the + and the toolbar.
 const TAB_EXTRA = 60; // Icon, padding and close slot around the name.
 const BAR_HEIGHT = 42;
 const BAR_PADDING = BAR_HEIGHT - TAB_HEIGHT;
+// Tabs reach the bar's bottom edge, so the active one sits on the pane below.
+const STRIP_HEIGHT = BAR_HEIGHT - BAR_PADDING / 2;
 
 const contains = (bounds, point) =>
   bounds &&
@@ -76,7 +78,8 @@ export const tabBarMethods = {
   },
 
   // Browser-style: every tab the same width, side by side with no gap; a thin line
-  // separates two inactive neighbours, and the active tab is a raised card.
+  // separates two inactive neighbours, and the active tab is open at the bottom,
+  // in the panes' color, so it joins the pane under it.
   tabItem(tab, space, ps, t, prev) {
     const icon = this.tabIcon(tab, ps, t);
     const drag = this.tabDrag;
@@ -84,20 +87,21 @@ export const tabBarMethods = {
     return h_flex()
       .id(`tab-${tab.id}`)
       .relative()
-      .h(TAB_HEIGHT)
+      .h_full()
       .w(this.settings.tabs.max_width + TAB_EXTRA)
       .pl(10)
       .pr(2)
       .gap(7)
-      .rounded(7)
+      .rounded_t(8)
       .items_center()
       .flex_none()
       .text_size(TEXT.tab)
-      .border(1)
+      .border_t(1)
+      .border_x(1)
       .border_color(tab.active ? t.border : t.chrome)
-      .bg(tab.active ? t.raised : t.chrome)
+      .bg(tab.active ? t.background : t.chrome)
       .text_color(tab.active ? t.foreground : t.muted)
-      .hover((s) => s.bg(t.hover))
+      .when(!tab.active, (el) => el.hover((s) => s.bg(t.hover)))
       .when(drag?.active && drag.id === tab.id, (el) => el.opacity(0.35))
       .on_mouse_down("left", (event, cx) => this.beginTabDrag(tab, event, cx))
       .on_mouse_move((event, cx) => this.hoverTab(tab, event, cx))
@@ -130,7 +134,7 @@ export const tabBarMethods = {
       // Inactive tabs keep the close button's 26px slot, so names line up the same either way.
       .child(tab.active ? this.closeTabButton(tab) : div().size(26).flex_none())
       .when(separator, (el) =>
-        el.child(div().absolute().left(-1).top(7).bottom(7).w(1).bg(t.border)),
+        el.child(div().absolute().left(-1).top(9).bottom(9).w(1).bg(t.border)),
       )
       .when(drag?.active && drag.target?.id === tab.id, (el) =>
         el.child(DropLine(drag.target.after)),
@@ -207,8 +211,6 @@ export const tabBarMethods = {
       .gap(TAB_GAP)
       .items_start()
       .bg(t.chrome)
-      .border_b(1)
-      .border_color(t.border)
       .on_size_change((size, cx) => {
         if (this.width !== size.width) {
           this.width = size.width;
@@ -246,7 +248,7 @@ export const tabBarMethods = {
     return h_flex()
       .flex_1()
       .min_w(0)
-      .h(TAB_HEIGHT)
+      .h(STRIP_HEIGHT)
       .items_center()
       .gap(TAB_GAP)
       .child(
