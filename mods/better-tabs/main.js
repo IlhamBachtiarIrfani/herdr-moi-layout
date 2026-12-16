@@ -1,4 +1,4 @@
-// Better Tabs: a tab bar with draggable tabs that wrap onto more lines, and a
+// Better Tabs: a tab bar with draggable tabs in one row that scrolls sideways, and a
 // toolbar for panels with a ⋮ menu. A popup menu is another copy of this mod.
 // The class is built from separate files:
 //   views/panel-memory.js  which panel each space had open
@@ -9,7 +9,8 @@
 //   actions/names.js       tabs named after what runs in them
 // actions/ holds the logic with no drawing, views/ui.js the shared look.
 import { View } from "gpui-kit";
-import { shared, setShared, nextCommand, props, notify } from "herdr";
+import { ScrollHandle } from "gpui-base";
+import { shared, setShared, nextCommand, props, notify, checking } from "herdr";
 import { loadSettings } from "./settings.js";
 import { buttons, execute } from "./actions/engine.js";
 import { panelMemoryMethods } from "./views/panel-memory.js";
@@ -59,6 +60,7 @@ class Tabs extends View {
       cx.notify();
     });
     this.tabDrag = null;
+    this.tabScroll = ScrollHandle.new();
     this.swipe = { acc: 0, steps: 0, at: 0, last: 0 };
     this.panels = {};
     try {
@@ -70,6 +72,7 @@ class Tabs extends View {
     if (this.config().mode !== "overflow") {
       // Synchronization can issue layout commands, so it must not run in render.
       this.syncPanel();
+      if (!checking()) this.fitHeight();
       cx.timer.every(300, () => {
         this.syncPanel();
         this.nameTabs();
