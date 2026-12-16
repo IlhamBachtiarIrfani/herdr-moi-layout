@@ -83,7 +83,7 @@ export function listView(v, t, notice) {
   });
 
   return v_flex().size_full().min_h(0).text_size(13)
-    .child(h_flex().h(42).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border)
+    .child(h_flex().h(30).flex_none().px(10).gap(8).text_size(12).items_center().border_b(1).border_color(t.border)
       .child(div().font_semibold().child("Make"))
       .child(div().px(5).py(1).rounded(4).border_1().border_color(t.border).text_size(10).text_color(t.muted).child(`${all.length} targets`))
       .child(div().flex_1())

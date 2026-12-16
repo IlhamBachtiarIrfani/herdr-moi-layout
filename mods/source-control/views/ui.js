@@ -11,7 +11,7 @@ export const TEXT = { badge: 10, caption: 11, small: 12, menu: 12.8, body: 13 };
 const RADIUS = { small: 4, control: 6, row: 7, button: 8, panel: 10 };
 export const SIZE = {
   button: 32,
-  header: 42,
+  header: 30, // Same as the pane header, so the panel lines up with the panes beside it.
   paneHeader: 30,
   tab: 29,
   row: 28,
@@ -80,8 +80,9 @@ export function PanelHeader() {
   return h_flex()
     .h(SIZE.header)
     .flex_none()
-    .px(14)
+    .px(10)
     .gap(8)
+    .text_size(12)
     .items_center()
     .border_b(1)
     .border_color(t.border);
