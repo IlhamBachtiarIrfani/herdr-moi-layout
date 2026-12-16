@@ -110,6 +110,18 @@ async function app(command, args) {
   return reply;
 }
 
+// pane.split runs argv as is, without the login shell tab.new uses, so PATH would miss bun,
+// nvm and the like. Run it in the person's shell (login, interactive), in the action's
+// folder, and leave that shell open afterwards as a tab would.
+async function inLoginShell(argv, target) {
+  const r = await exec("sh", ["-c", 'printf %s "$SHELL"'], { on: target.machine ?? undefined }).catch(() => null);
+  const shell = r?.stdout.trim() || "/bin/sh";
+  const folder = target.folder || "~";
+  if (/(^|\/)fish$/.test(shell))
+    return [shell, "-l", "-i", "-c", "cd $argv[1]; and $argv[2..-1]; exec " + shell + " -l", folder, ...argv];
+  return [shell, "-l", "-i", "-c", 'cd "$1" && shift && "$@"; exec "$0" -l', shell, folder, ...argv];
+}
+
 // Foreground runs share one "Actions" tab per space, each in its own pane, so running
 // several doesn't fill the bar with tabs. The first run makes the tab; later ones split it.
 async function openInActionsTab(a, target, argv, ctx) {
@@ -124,8 +136,11 @@ async function openInActionsTab(a, target, argv, ctx) {
   }
   // ponytail: splits the newest pane, right then down in turn (a spiral); a balanced grid
   // would need pane sizes, which panes() doesn't give.
-  const inFolder = target.folder ? ["sh", "-c", 'cd "$1" && shift && exec "$@"', "sh", target.folder, ...argv] : argv;
-  const reply = await app("pane.split", { pane: mine.at(-1).pane, direction: mine.length % 2 ? "right" : "down", argv: inFolder });
+  const reply = await app("pane.split", {
+    pane: mine.at(-1).pane,
+    direction: mine.length % 2 ? "right" : "down",
+    argv: await inLoginShell(argv, target),
+  });
   if (reply.pane) await app("pane.rename", { pane: reply.pane, name: a.name }).catch(() => null);
   await app("tab.select", { id: tab.id }).catch(() => null);
 }
