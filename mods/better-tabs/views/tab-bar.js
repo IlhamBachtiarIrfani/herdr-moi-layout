@@ -120,7 +120,8 @@ export const tabBarMethods = {
       .when(["blocked", "done"].includes(tab.status), (el) =>
         el.child(div().size(6).rounded(3).bg(t[tab.status])),
       )
-      .when(tab.active, (el) => el.child(this.closeTabButton(tab)))
+      // Inactive tabs keep the close button's 26px slot, so selecting a tab never widens it.
+      .child(tab.active ? this.closeTabButton(tab) : div().size(26).flex_none())
       .when(drag?.active && drag.target?.id === tab.id, (el) =>
         el.child(DropLine(drag.target.after)),
       );
