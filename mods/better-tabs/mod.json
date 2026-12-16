@@ -1,0 +1,11 @@
+{
+  "$schema": "./mod.schema.json",
+  "version": "3.3.0",
+  "place": "none",
+  "title": "Better Tabs",
+  "settings": {
+    "tabs": {
+      "max_width": 160
+    }
+  }
+}
