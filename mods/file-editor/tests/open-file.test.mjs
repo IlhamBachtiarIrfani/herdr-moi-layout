@@ -8,7 +8,7 @@ assert.equal(fileKey({ path: "/a.json", on: "m" }), "m:/a.json");
 assert.equal(fileKey(f), "local:/a.json");
 assert.deepEqual(findOpen(shown, f, ctx), { tab: "t1", pane: "p1" });
 assert.equal(findOpen(shown, f, { ...ctx, livePanes: [] }), null);
-assert.equal(findOpen(shown, { path: "/a.json", on: "moi-server" }, ctx), null);
+assert.equal(findOpen(shown, { path: "/a.json", on: "vps" }, ctx), null);
 assert.equal(findOpen(shown, f, { ...ctx, tabs: ["t9"] }), null);
 {
   const s = { b: { tab: "t1", pane: "p1", path: "/a.json", on: null, beside: true } };

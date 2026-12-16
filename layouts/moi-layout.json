@@ -1,5 +1,7 @@
 {
   "link_handlers": ["editor-links"],
+  "title": "Moi",
+  "preview": "layouts/moi-layout.svg",
   "id": "root",
   "cloned_from": {
     "name": "estro",

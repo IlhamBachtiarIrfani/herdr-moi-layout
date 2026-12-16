@@ -21,13 +21,13 @@ import { orderRepos } from "../git/parse.js";
 {
   // A linked worktree found by the folder scan sorts before its main repo by name; it must still
   // be listed right after its main repo.
-  const bases = ["/p/ml-ecs", "/p/sarana-ml", "/p/sarana-other"];
+  const bases = ["/p/ml-ecs", "/p/app-ml", "/p/app-other"];
   const lists = [
-    { all: ["/p/sarana-ml", "/p/ml-ecs"], linked: ["/p/ml-ecs"] },
-    { all: ["/p/sarana-ml", "/p/ml-ecs"], linked: ["/p/ml-ecs"] },
-    { all: ["/p/sarana-other"], linked: [] },
+    { all: ["/p/app-ml", "/p/ml-ecs"], linked: ["/p/ml-ecs"] },
+    { all: ["/p/app-ml", "/p/ml-ecs"], linked: ["/p/ml-ecs"] },
+    { all: ["/p/app-other"], linked: [] },
   ];
-  assert.deepEqual(orderRepos(bases, lists).repos, ["/p/sarana-ml", "/p/ml-ecs", "/p/sarana-other"]);
+  assert.deepEqual(orderRepos(bases, lists).repos, ["/p/app-ml", "/p/ml-ecs", "/p/app-other"]);
   // A worktree whose main repo wasn't found keeps its place.
   assert.deepEqual(orderRepos(["/x/wt"], [{ all: ["/elsewhere/main", "/x/wt"], linked: ["/x/wt"] }]).repos, ["/elsewhere/main", "/x/wt"]);
   console.log("order ok");

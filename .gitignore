@@ -1,64 +1,24 @@
-# Track only my own Herdr setup. Herdr rewrites its own files on every start.
+# This repo is the moi-layout pack for herdr.dev: the layout, the mods it uses, the recipe and
+# the licenses. Everything else in ~/.config/herdr-app is personal or Herdr's own, and stays out.
 /*
 !/.gitignore
 !/README.md
+!/RECIPE.md
+!/preview.png
+!/LICENSES/
 !/layouts/
+/layouts/*
+!/layouts/moi-layout.json
+!/layouts/moi-layout.svg
 !/mods/
-!/themes/
-!/docs/
-!/keys.json
-!/settings.json
-!/programs.json
-!/AGENTS.local.md
+/mods/*
+!/mods/agent-usage agent-usage-tabs better-changes better-config better-files better-search better-sidebar-estro better-tabs branch-issue branch-pr branch-switch editor-links file-editor git-diff git-graph go-to-file project-search quick-actions source-control status-branch/
 
-# Layout clicks/sizes and rescue copies (machine state)
-/layouts/.state/
-/layouts/*.old-*
-/layouts/*.reset-*
-*.error
-*.reset-*
-
-# Herdr's shipped layouts (restored by Herdr on start)
-/layouts/main.json
-/layouts/terminals.json
-/layouts/win98.json
-/layouts/win98.svg
-
-# Type files Herdr/gpui-shell rewrite on start
-**/gpui-kit.d.ts
-**/herdr.d.ts
-
-# Built helpers and caches (rebuilt per machine)
+# Per machine: paths, built helpers, caches, type files
+/mods/agent-usage/local.json
 /mods/*/bin/
 /mods/*/.cache/
 /mods/*/cache/
-
-# Herdr's shipped mods (restored by Herdr on start)
-/mods/agents/
-/mods/changes/
-/mods/confirm/
-/mods/files/
-/mods/help/
-/mods/machine-add/
-/mods/menu/
-/mods/new-menu/
-/mods/pane/
-/mods/peek/
-/mods/picker/
-/mods/prompt/
-/mods/sheet-pane/
-/mods/sheet-side/
-/mods/sheet-tabs/
-/mods/spaces/
-/mods/tabs/
-/mods/terminals-bar/
-/mods/terminals-pane/
-/mods/toast/
-/mods/win98/
-/mods/workspace-chrome/
-/mods/workspace-status/
-/mods/worktree/
-
-# Flow Icons is a paid pack: built locally by tools/flow-icons.py, never committed
-/mods/better-icons/
-!/tools/
+**/gpui-kit.d.ts
+**/herdr.d.ts
+*.error
