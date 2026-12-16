@@ -84,10 +84,9 @@ export function listView(v, t, notice) {
 
   return v_flex().size_full().min_h(0).text_size(13)
     .child(h_flex().h(30).flex_none().px(10).gap(8).text_size(12).items_center().border_b(1).border_color(t.border)
-      .child(div().font_semibold().child("Make"))
-      .child(div().px(5).py(1).rounded(4).border_1().border_color(t.border).text_size(10).text_color(t.muted).child(`${all.length} targets`))
-      .child(div().flex_1())
-      .child(div().min_w(0).truncate().text_size(11).text_color(t.dim).child(where))
+      // Title and muted detail, like the pane header beside it.
+      .child(div().flex_none().font_medium().text_color(t.foreground).child("Make"))
+      .child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(where))
       .when(Boolean(c), (e) => e.child(div().id("qa-reload").size(20).flex_none().flex().items_center().justify_center()
         .rounded(4).cursor_pointer().text_color(t.dim).hover((s) => s.bg(t.hover).text_color(t.foreground))
         .tooltip("Read the Makefiles again").on_click((_e, cx) => v.reloadMake(cx))

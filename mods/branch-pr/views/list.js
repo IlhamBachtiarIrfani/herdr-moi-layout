@@ -14,6 +14,7 @@ import {
   Message,
   PRRow,
   PanelHeader,
+  PanelTitle,
   Row,
   TextButton,
   TextField,
@@ -90,13 +91,6 @@ export const listMethods = {
     });
   },
 
-  // Waiting on a count not known yet. A background refresh of a filter already
-  // read keeps showing its number.
-  repoCountPending() {
-    if (!this.listLoaded || this.searchPending) return true;
-    return Boolean(this.loading) && !this.cache[this.listKey()];
-  },
-
   showView(view, cx) {
     const sole = view === this.view && this.soleBranchPR();
     if (sole && sole.number === this.pr?.number) return;
@@ -110,25 +104,8 @@ export const listMethods = {
   },
 
   listHeader() {
-    const more = Object.keys(this.cursors).length > 0 ? "+" : "";
     return PanelHeader()
-      // A plain title instead of tabs.
-      .child(
-        h_flex()
-          .flex_1()
-          .min_w(0)
-          .gap(8)
-          .items_center()
-          .child(div().flex_none().font_medium().child("Pull requests"))
-          .child(
-            div()
-              .flex_none()
-              .text_size(TEXT.caption)
-              .text_color(theme().dim)
-              // GitHub's count for the current filter; Involved has none, so what's loaded.
-              .child(this.repoCountPending() ? "…" : String(this.total ?? `${this.items.length}${more}`)),
-          ),
-      )
+      .child(PanelTitle("Pull requests", this.repo))
       .child(this.refreshButton());
   },
 

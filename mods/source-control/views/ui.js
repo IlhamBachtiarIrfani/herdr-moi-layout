@@ -3,7 +3,7 @@
 // Herdr commands. Components return ordinary elements, so callers can chain.
 import { div, image, svg } from "gpui-kit";
 import { h_flex, v_flex, Popover, Textarea } from "gpui-base";
-import { theme, settings } from "herdr";
+import { theme, settings, home } from "herdr";
 import { fileIcon, isLight } from "../file-icons.js";
 
 // Plain px: Herdr scales a mod's sizes by zoom itself.
@@ -462,4 +462,24 @@ export function MenuOption({ id, icon, label, selected, onClick }) {
     .child(Icon(icon, 14).text_color(t.muted))
     .child(div().flex_1().child(label))
     .when(selected, (el) => el.child(Icon("check", 14)));
+}
+
+// A panel header's left side, like the pane header beside it: the title, then a muted
+// detail (a folder or repo), no badges or counts.
+export function PanelTitle(title, detail) {
+  const t = theme();
+  return h_flex()
+    .flex_1()
+    .min_w(0)
+    .gap(8)
+    .items_center()
+    .child(div().flex_none().font_medium().text_color(t.foreground).child(title))
+    .when(Boolean(detail), (el) => el.child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(detail)));
+}
+
+// A folder as the pane header shows it: ~ for home.
+export function shortPath(path) {
+  if (!path) return "";
+  const h = home();
+  return h && (path === h || path.startsWith(`${h}/`)) ? `~${path.slice(h.length)}` : path;
 }

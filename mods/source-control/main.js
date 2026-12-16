@@ -12,7 +12,7 @@ import { gitMethods } from "./git/repository.js";
 import { sidebarMethods } from "./views/sidebar.js";
 import { diffMethods } from "./views/diff.js";
 import { discover, glance } from "./git/discover.js";
-import { TEXT, SPIN_MS, Panel, PanelHeader, IconButton, Chevron, Message, Icon } from "./views/ui.js";
+import { TEXT, SPIN_MS, Panel, PanelHeader, PanelTitle, shortPath, IconButton, Chevron, Message, Icon } from "./views/ui.js";
 
 const MOD = "source-control";
 const MAX_OPEN = 4;
@@ -341,7 +341,7 @@ class SourceControl extends View {
     this.repos.forEach((root, i) => list.child(this.section(root, i, open.has(keyOf(root, this.on)), t)));
     return Panel({ id: MOD, framed: false })
       .child(PanelHeader()
-        .child(div().flex_1().min_w(0).font_medium().child("Changes"))
+        .child(PanelTitle("Changes", shortPath(this.folder)))
         .child(IconButton({ id: "refresh", icon: "refresh", label: "Refresh", header: true, onClick: (cx) => this.refreshAll(cx) }))
         .child(this.renderMore()))
       .child(list);

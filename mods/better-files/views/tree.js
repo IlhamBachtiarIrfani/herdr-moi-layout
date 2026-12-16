@@ -3,22 +3,14 @@ import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { openOverlay, panes, shared, spaces, theme, window } from "herdr";
 import { openFolderLabel } from "../files/shell.js";
-import { baseName, holdsChange, markKey, TOTAL_ROWS } from "../files/model.js";
+import { holdsChange, markKey, TOTAL_ROWS } from "../files/model.js";
 import { editorId, foundEditors, ownFileManager } from "../actions/outside.js";
 import { agentName } from "../actions/agents.js";
-import { TEXT, Badge, Button, Chevron, FileIcon, Icon, markColor, IconButton, Message, Panel, PanelHeader, StatusLetter, TextBox } from "./ui.js";
+import { TEXT, Button, PanelTitle, shortPath, Chevron, FileIcon, Icon, markColor, IconButton, Message, Panel, PanelHeader, StatusLetter, TextBox } from "./ui.js";
 
 const INDENT = 14;
 // Every row has a border, so the marker's doesn't move the text.
 const CLEAR = "#00000000";
-const FOLDER_LABEL = 28;
-
-// The folder on show, short enough to leave the refresh button room.
-const folderLabel = (root) => {
-  const name = root ? baseName(root) : "";
-  if (!name) return null;
-  return name.length > FOLDER_LABEL ? `${name.slice(0, FOLDER_LABEL)}…` : name;
-};
 
 export const treeMethods = {
   // What a menu or an agent needs to know about a row, all of it plain data: it crosses to
@@ -226,16 +218,7 @@ export const treeMethods = {
     const failure = this.error ?? this.treeError ?? shared("better-files.error");
     const root = Panel({ id: "better-files" }).child(
       PanelHeader()
-        .child(
-          h_flex()
-            .id("files-title")
-            .flex_1()
-            .min_w(0)
-            .gap(6)
-            .items_center()
-            .child(div().flex_none().font_medium().child("Files"))
-            .when(Boolean(folderLabel(this.root)), (el) => el.child(Badge(folderLabel(this.root)))),
-        )
+        .child(PanelTitle("Files", shortPath(this.root)))
         .when(Boolean(this.root && !this.on), (el) => el.child(this.folderMenu(t)))
         .child(
           IconButton({
