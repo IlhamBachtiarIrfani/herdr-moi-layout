@@ -365,11 +365,14 @@ class SourceControl extends View {
       .when(Boolean(count), (e) => e.child(div().flex_none().text_size(TEXT.caption).text_color(t.blocked).child(`● ${count}`)))
       .when(Boolean(g?.upstream), (e) => e.child(this.syncButton(root, key, ahead, behind, t)))
       .child(IconButton({ id: "graph", icon: "graph", label: "Open graph", small: true, onClick: (cx) => this.openGraph(root, cx) }));
-    const el = v_flex().id(`repo-${i}-${root}`).flex_none().child(head);
+    // Each repo after the first starts below a hairline, so a worktree never reads as part of the list above it.
+    const el = v_flex().id(`repo-${i}-${root}`).flex_none()
+      .when(i > 0, (e) => e.mt(4).pt(4).border_t(1).border_color(t.border))
+      .child(head);
     const note = this.syncNotes.get(key);
     if (note) el.child(div().px(30).pb(4).text_size(TEXT.caption).text_color(t.ansi1).whitespace_normal().child(note));
     if (!isOpen || !v) return el;
-    const body = v_flex().id("body").flex_none().pl(8);
+    const body = v_flex().id("body").flex_none().pl(8).pb(6);
     if (v.error) return el.child(body.child(Message(v.error, true)));
     body.child(v.renderCommitBox().border_t(0).px(4));
     const conflicts = v.files.filter((f) => f.conflict), staged = v.files.filter((f) => f.staged);
