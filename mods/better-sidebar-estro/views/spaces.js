@@ -536,10 +536,14 @@ export class Spaces {
     // `under`, set by the lists view, adds rows beneath a space: its tabs and agents. A space
     // and its rows are one child of the list, so scrolling to it brings in all of them.
     const draw = (r) => {
-      const group = v_flex()
-        .flex_none()
-        .child(this.row(r, t))
-        .children(this.isFolded(r.w) ? [] : (this.under?.(r) ?? []));
+      const group = this.dropTarget(
+        v_flex()
+          .flex_none()
+          .child(this.row(r, t))
+          .children(this.isFolded(r.w) ? [] : (this.under?.(r) ?? [])),
+        r.w,
+        t,
+      );
       if (r.w.active) this.shownGroup = group;
       return [group];
     };
@@ -988,8 +992,6 @@ export class Spaces {
       .on_mouse_down("right", () => this.menu(w))
       .child(this.rowTitle(w, g, tree, t))
       .when(hasPRLine, (el) => el.child(this.prLine(w, t, Boolean(tree))));
-    if (this.pressed !== null && this.over === w.id && this.pressed !== w.id)
-      row.child(this.dropLine(w, t));
     const dragged = this.withDragging(row, w);
     // Nested under the lists view, a worktree hangs from its main space's line.
     if (!(tree && this.under)) return dragged;
@@ -1011,37 +1013,53 @@ export class Spaces {
       .when(from > to, (line) => line.top(0));
   }
 
-  // Press to select or start a drag; spaces only move within their machine.
-  // The space's id is kept, not its place: the list may change under the press.
+  // Press to select or start a drag; spaces only move within their machine, and only in Manual
+  // order. The space's id is kept, not its place: the list may change under the press. The space
+  // under the pointer is whichever group (its row with its tabs and agents) the pointer last
+  // crossed, and the list finishes the drag wherever the button comes up (finishDrag).
   withDragging(row, w) {
-    return row
-      .on_mouse_down("left", () => {
-        this.pressed = w.id;
-        this.over = w.id;
-      })
+    return row.on_mouse_down("left", () => {
+      this.pressed = w.id;
+      this.over = w.id;
+    });
+  }
+
+  // A space's group as a drop target, with the line where the dragged space would land.
+  dropTarget(group, w, t) {
+    return group
+      .id(`space-group-${w.id}`)
+      .relative()
       .on_mouse_move((_e, cx) => {
+        if (this.pressed === null) return;
         const source = spaces().find((s) => s.id === this.pressed);
         // Only Herdr's own order can be dragged; a sorted list would put it back.
         const manual = spaceSortOf().id === "manual";
         const over = manual && source && (source.machine ?? null) === (w.machine ?? null) ? w.id : null;
-        if (this.pressed !== null && this.over !== over) {
+        if (this.over !== over) {
           this.over = over;
           cx.notify();
         }
       })
-      .on_mouse_up("left", (_e, cx) => {
-        const from = this.pressed;
-        const over = this.over;
-        this.pressed = null;
-        this.over = null;
-        if (from !== null && over === w.id && from !== w.id) {
-          // Herdr's own place of the target, not the row's: a worktree hangs
-          // under its main space in the list, but keeps its own place in Herdr.
-          const index = spaces().findIndex((s) => s.id === w.id);
-          if (index !== -1) run("space.move", { id: from, index: index + 1 });
-        } else if (from === w.id) run("space.select", { id: w.id });
-        cx.notify();
-      });
+      .when(this.pressed !== null && this.over === w.id && this.pressed !== w.id, (el) =>
+        el.child(this.dropLine(w, t)),
+      );
+  }
+
+  // The button came up anywhere in the window: drop on the space under the pointer, or, when
+  // the press never left its own space, select it.
+  finishDrag(cx) {
+    const from = this.pressed;
+    const over = this.over;
+    if (from === null) return;
+    this.pressed = null;
+    this.over = null;
+    if (over !== null && over !== from) {
+      // Herdr's own place of the target, not the row's: a worktree hangs
+      // under its main space in the list, but keeps its own place in Herdr.
+      const index = spaces().findIndex((s) => s.id === over);
+      if (index !== -1) run("space.move", { id: from, index: index + 1 });
+    } else if (over === from) run("space.select", { id: from });
+    cx.notify();
   }
 
   rowTitle(w, g, tree, t) {
@@ -1332,8 +1350,11 @@ export class Spaces {
       .on_mouse_down("left", () => {
         this.clickedAt = Date.now();
       })
-      .on_mouse_up("left", (_e, cx) => {
+      .on_window_mouse_up("left", (_e, cx) => this.finishDrag(cx))
+      .on_window_mouse_move((e, cx) => {
+        if (this.pressed === null || e.pressed_button === "left") return;
         this.pressed = null;
+        this.over = null;
         cx.notify();
       })
       .track_scroll(this.listScroll)
