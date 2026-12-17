@@ -136,23 +136,6 @@ function visible() {
   return walk(layout(), true) !== false;
 }
 
-// Whether this mod's block in the layout is inside the `sheet`, where Herdr 0.1.19 draws its own
-// Changes bare (`props: { bare: true }`). This one takes no new props: views with the same props
-// share `localStorage`, and the commit drafts are kept there. One walk a draw, from `render()`.
-function inSheet() {
-  const walk = (node, inside) => {
-    if (!node || typeof node !== "object") return null;
-    const here = inside || node.id === "sheet";
-    if (node.content?.mod === MOD) return here;
-    for (const child of node.children ?? []) {
-      const found = walk(child, here);
-      if (found !== null) return found;
-    }
-    return null;
-  };
-  return walk(layout(), false) === true;
-}
-
 export default class GitPanel extends View {
   init(_props, cx) {
     // Opened by itself as a popup or a dialog: the menu, the name prompt, the question.
@@ -1596,10 +1579,9 @@ export default class GitPanel extends View {
     // The size comes in the window's pixels: at a zoom, more of them than the panel's own.
     const zoom = Number(settings()?.zoom) || 1, tall = (this.size?.height ?? 700) / zoom;
     const lower = this.lower(tall);
-    // Bare in the sheet, as Herdr's own Changes: no frame of its own, a 32 px header with no
-    // line. A window (`props().overlay`, a pinned folder) is never in the sheet; `props().bare`
-    // says so outright.
-    const p = props(), bare = this.bare = p?.bare === true || (!p?.overlay && !this.pin && inSheet());
+    // Bare inside a pane (a Graph tab), as Changes: Herdr's pane frame is the frame, so no
+    // border or corners of its own and a 32 px header with no line. Only a window draws a frame.
+    const p = props(), bare = this.bare = p?.bare === true || !p?.overlay;
     const el = v_flex().id("git-panel").size_full().min_h(0).overflow_hidden().text_color(t.foreground).text_size(12.5)
       .when(!bare, (e) => e.rounded(10).bg(t.background).border_1().border_color(t.border))
       .track_focus(this.handle)

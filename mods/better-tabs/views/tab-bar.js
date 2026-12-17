@@ -14,6 +14,37 @@ const BAR_PADDING = BAR_HEIGHT - TAB_HEIGHT;
 // Tabs reach the bar's bottom edge, so the active one sits on the pane below.
 const STRIP_HEIGHT = BAR_HEIGHT - BAR_PADDING / 2;
 
+const CORNER = 10; // The active tab's top corners.
+const FOOT = 12; // Its curved feet, a little wider, so the base flares out softly into the pane.
+
+// The bar's color. A theme whose chrome is the panes' color (deck) would hide the active tab,
+// so the bar takes the darker canvas there.
+const barColor = (t) => (t.chrome === t.background ? t.canvas : t.chrome);
+
+// A curved foot beside the active tab's base, as in Chrome: a square in the panes' color with
+// the bar's color over it, rounded on the corner that faces the tab. `side` is which side of the
+// active tab it flares from. The neighbour on that side draws it (`inNeighbour`), under its own
+// hover pill, so the pill paints over the foot rather than the foot cutting a notch in the pill.
+const foot = (side, t, inNeighbour = false) =>
+  div()
+    .absolute()
+    .bottom(0)
+    .size(FOOT)
+    .when(side === "left", (el) => (inNeighbour ? el.right(0) : el.left(-FOOT)))
+    .when(side === "right", (el) => (inNeighbour ? el.left(0) : el.right(-FOOT)))
+    .overflow_hidden()
+    .bg(t.background)
+    // GPUI caps a radius at half the box, so the bar's piece is twice the foot, clipped to it.
+    .child(
+      div()
+        .absolute()
+        .top(-FOOT)
+        .size(FOOT * 2)
+        .bg(barColor(t))
+        .when(side === "left", (el) => el.left(-FOOT).rounded_br(FOOT))
+        .when(side === "right", (el) => el.left(0).rounded_bl(FOOT)),
+    );
+
 const contains = (bounds, point) =>
   bounds &&
   point.x >= bounds.x &&
@@ -77,13 +108,14 @@ export const tabBarMethods = {
     run(event.delta.y > 0 ? "tab.prev" : "tab.next");
   },
 
-  // Browser-style: every tab the same width, side by side with no gap; a thin line
-  // separates two inactive neighbours, and the active tab is open at the bottom,
-  // in the panes' color, so it joins the pane under it.
-  tabItem(tab, space, ps, t, prev) {
+  // Browser-style: every tab the same width, side by side with no gap. The active tab is
+  // filled with the panes' color and flares into the pane below on two curved feet.
+  // Inactive tabs stay transparent, so the next tab can't paint over the active one's foot.
+  tabItem(tab, space, ps, t, prev, next) {
     const icon = this.tabIcon(tab, ps, t);
     const drag = this.tabDrag;
-    const separator = prev && !prev.active && !tab.active;
+    const calm = (x) => x && !x.active && this.hoveredTab !== x.id;
+    const divider = calm(prev) && calm(tab);
     return h_flex()
       .id(`tab-${tab.id}`)
       .relative()
@@ -92,16 +124,37 @@ export const tabBarMethods = {
       .pl(10)
       .pr(2)
       .gap(7)
-      .rounded_t(8)
+      .rounded_t(CORNER)
       .items_center()
       .flex_none()
       .text_size(TEXT.tab)
-      .border_t(1)
-      .border_x(1)
-      .border_color(tab.active ? t.border : t.chrome)
-      .bg(tab.active ? t.background : t.chrome)
+      .when(tab.active, (el) =>
+        el
+          .bg(t.background)
+          .when(!prev, (el) => el.child(foot("left", t)))
+          .when(!next, (el) => el.child(foot("right", t))),
+      )
       .text_color(tab.active ? t.foreground : t.muted)
-      .when(!tab.active, (el) => el.hover((s) => s.bg(t.hover)))
+      // Hover is a pill inset from the edges, as in Chrome.
+      .on_hover((hovered, cx) => {
+        if (hovered) this.hoveredTab = tab.id;
+        else if (this.hoveredTab === tab.id) this.hoveredTab = null;
+        cx.notify();
+      })
+      .when(Boolean(next?.active), (el) => el.child(foot("left", t, true)))
+      .when(Boolean(prev?.active), (el) => el.child(foot("right", t, true)))
+      .when(!tab.active && this.hoveredTab === tab.id, (el) =>
+        el.child(
+          div()
+            .absolute()
+            .top(3)
+            .bottom(5)
+            .left(4)
+            .right(4)
+            .rounded(9)
+            .bg(t.hover),
+        ),
+      )
       .when(drag?.active && drag.id === tab.id, (el) => el.opacity(0.35))
       .on_mouse_down("left", (event, cx) => this.beginTabDrag(tab, event, cx))
       .on_mouse_move((event, cx) => this.hoverTab(tab, event, cx))
@@ -133,9 +186,7 @@ export const tabBarMethods = {
       )
       // Inactive tabs keep the close button's 26px slot, so names line up the same either way.
       .child(tab.active ? this.closeTabButton(tab) : div().size(26).flex_none())
-      .when(separator, (el) =>
-        el.child(div().absolute().left(-1).top(9).bottom(9).w(1).bg(t.border)),
-      )
+      .when(divider, (el) => el.child(div().absolute().left(-1).top(11).bottom(12).w(1).bg(t.border)))
       .when(drag?.active && drag.target?.id === tab.id, (el) =>
         el.child(DropLine(drag.target.after)),
       );
@@ -210,7 +261,7 @@ export const tabBarMethods = {
       .pt(BAR_PADDING / 2)
       .gap(TAB_GAP)
       .items_start()
-      .bg(t.chrome)
+      .bg(barColor(t))
       .on_size_change((size, cx) => {
         if (this.width !== size.width) {
           this.width = size.width;
@@ -227,9 +278,6 @@ export const tabBarMethods = {
       .on_hover((hovered, cx) => {
         if (!hovered) this.cancelDrags(cx);
       })
-      // The line under the bar, drawn first so the active tab paints over it and stays
-      // open onto the pane below.
-      .child(div().absolute().left(0).right(0).bottom(0).h(1).bg(t.border))
       .child(this.renderTabList(t))
       .child(this.renderToolbar(t));
     if (window()?.buttons) bar.children(this.windowButtons());
@@ -251,21 +299,26 @@ export const tabBarMethods = {
     return h_flex()
       .flex_1()
       .min_w(0)
-      .h(STRIP_HEIGHT)
+      .h(STRIP_HEIGHT + 1)
       .items_center()
-      .gap(TAB_GAP)
+      .gap(2)
       .child(
         h_flex()
           .id("tab-scroll")
           .flex_shrink_1()
+          // Room for the active tab's outer feet; none after the last tab unless it is the active
+          // one, so the + sits close.
+          .pl(FOOT)
+          .pr(tabs.at(-1)?.active ? FOOT : 0)
           .min_w(0)
           .h_full()
           .items_center()
           .overflow_x_scroll()
           .track_scroll(this.tabScroll)
-          .children(tabs.map((tab, i) => this.tabItem(tab, space, ps, t, tabs[i - 1]))),
+          .children(tabs.map((tab, i) => this.tabItem(tab, space, ps, t, tabs[i - 1], tabs[i + 1]))),
       )
-      .child(this.newTabButton(tabs));
+      // After an active last tab, the + tucks in beside its foot rather than past all of it.
+      .child(this.newTabButton(tabs).when(Boolean(tabs.at(-1)?.active), (el) => el.ml(4 - FOOT)));
   },
 
   // Dropping a tab on the + puts it last.
