@@ -20,9 +20,9 @@ export const SIZE = {
   icon: 26,
   iconSmall: 20,
 };
-// The tree's grid: a 14px slot and a 6px gap. Every row at a depth starts in the
+// The tree's grid: a 16px slot (a file icon at its native size) and a 6px gap. Every row at a depth starts in the
 // same column, a folder with its chevron and a file with its icon, and names align.
-const SLOT = 14;
+const SLOT = 16;
 const ROW_GAP = 6;
 const ROW_PADDING = 8;
 const INDENT = SLOT + ROW_GAP;
@@ -42,7 +42,7 @@ export const Icon = (name, size = 14) => svg(`${ICONS}/${name}.svg`).size(size).
 
 // A file's or folder's icon: Better Icons' one when it's installed, else this mod's plain file,
 // tinted. Folders draw it only with the table. t: the theme the caller already holds.
-export function FileIcon({ icons, path, dir = false, open = false, color, t, size = 14 }) {
+export function FileIcon({ icons, path, dir = false, open = false, color, t, size = 16 }) {
   const picture = fileIcon(icons, path, { dir, open, light: isLight(t.background) });
   if (picture) return image(picture).size(size).flex_none();
   return Icon("file", size).text_color(color);

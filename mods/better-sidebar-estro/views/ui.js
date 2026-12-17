@@ -98,21 +98,49 @@ export function GroupHeader({
     .when(Boolean(action), (el) => el.child(action));
 }
 
-// One step of a tree's line, in front of a nested row: "│" carries on past it,
-// "├" branches to it, "└" ends at it, "" leaves the column blank. `mid` is how far
-// down the row its title sits, where the branch turns.
-export function Rail(kind, mid = 15) {
+// A see-through theme color laid over another, as one solid color: lines that meet then show
+// one color, where a see-through one would show brighter at every overlap.
+export function solid(color, under) {
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  if (!/^#[0-9a-f]{8}$/i.test(color ?? "") || !/^#[0-9a-f]{6}/i.test(under ?? "")) return color;
+  const a = parseInt(color.slice(7, 9), 16) / 255;
+  const [top, bottom] = [rgb(color), rgb(under)];
+  return `#${top.map((c, i) => Math.round(c * a + bottom[i] * (1 - a)).toString(16).padStart(2, "0")).join("")}`;
+}
+
+// One step of a tree's line: "│" passes by, "├" branches here and goes on, "└" branches and ends.
+// The line is solid, so where pieces meet they show one color. Every branch bends into its row
+// with the same curve; on "├" a grey bend is drawn under the line, so a lit line stays whole past
+// it, and a lit bend over it. `lit` colors the path to the selected row: { above, branch, below }
+// say which pieces take `color`.
+const RAIL_X = 17.5;
+const RAIL_W = 1.5;
+const BEND = 10; // The bend's box; a radius is at most half the box, so 10 gives a 5px curve.
+export function Rail(kind, mid = 15, lit = null, color = null) {
   const t = theme();
-  const line = () => div().absolute().left(17.5).top(0).border_color(t.input);
-  return div()
-    .relative()
-    .w(24)
-    .flex_none()
-    .self_stretch()
-    .when(kind === "│" || kind === "├", (el) => el.child(line().bottom(0).border_l(1.5)))
-    .when(kind === "├" || kind === "└", (el) =>
-      el.child(line().h(mid).w(7).border_l(1.5).border_b(1.5).rounded_bl(6)),
-    );
+  const grey = solid(t.input, t.chrome);
+  const tone = (on) => (on && color ? color : grey);
+  const line = (on) => div().absolute().left(RAIL_X).w(RAIL_W).bg(tone(on));
+  const bend = (on) =>
+    div()
+      .absolute()
+      .left(RAIL_X)
+      .top(mid - BEND)
+      .size(BEND)
+      .border_l(RAIL_W)
+      .border_b(RAIL_W)
+      .rounded_bl(BEND / 2)
+      .border_color(tone(on));
+  const el = div().relative().w(24).flex_none().self_stretch();
+  if (kind === "│") return el.child(line(lit?.below).top(0).bottom(0));
+  if (kind === "├")
+    return el
+      .when(!lit?.branch, (e) => e.child(bend(false)))
+      .child(line(lit?.above).top(0).h(mid - BEND / 2))
+      .child(line(lit?.below).top(mid - BEND / 2).bottom(0))
+      .when(Boolean(lit?.branch), (e) => e.child(bend(true)));
+  if (kind === "└") return el.child(line(lit?.above).top(0).h(mid - BEND)).child(bend(lit?.branch));
+  return el;
 }
 
 // A popup anchored to its trigger.

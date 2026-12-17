@@ -73,7 +73,11 @@ export class Lists {
       list.push(a);
     }
     this.spaces.above = () => (pinned ? this.agents.groupRows(pinned, 0, view, t) : []);
-    const nest = (lines, row) => h_flex().children(lines.map((l) => Rail(l))).child(row.flex_1().min_w(0));
+    // The last line is this row's own; `lit` colors the path from the space to its selected row.
+    const nest = (lines, row, lit = null, color = null) =>
+      h_flex()
+        .children(lines.map((l, i) => (i === lines.length - 1 ? Rail(l, 15, lit, color) : Rail(l))))
+        .child(row.flex_1().min_w(0));
     // A space's agents hang from its line; a main space's worktrees come after them,
     // so its line carries on, and a worktree's own agents sit one step further in.
     // Every tab shows: a tab with agents as its agents, any other as itself.
@@ -86,12 +90,20 @@ export class Lists {
       );
       for (const x of items) if (x.a) order.push(x.a.address);
       const before = tree ? [tree.startsWith("└") ? "" : "│"] : [];
+      // The selected row (the focused agent, or the shown tab): the line down to it takes the
+      // space's color.
+      const at = items.findIndex((x) => (x.a ? x.a.focused : x.tab.id === shownTab));
+      const color = at < 0 ? null : this.spaces.markColor(w, t);
       return items.flatMap((x, i) => {
         const last = i === items.length - 1 && !kids;
+        const lit = { above: i <= at, branch: i === at, below: i < at };
         const [row, ...subs] = x.a
           ? this.agents.agentWithSubs(x.a, i, nested, t)
           : [this.agents.tabRow(w, x.tab, x.tab.id === shownTab, t, view)];
-        return [nest([...before, last ? "└" : "├"], row), ...subs.map((s) => nest([...before, last ? "" : "│"], s))];
+        return [
+          nest([...before, last ? "└" : "├"], row, lit, color),
+          ...subs.map((s) => nest([...before, last ? "" : "│"], s, lit, color)),
+        ];
       });
     };
     // One row lit: a space whose focused agent or tab shows beneath it leaves it to that row.

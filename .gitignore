@@ -28,6 +28,7 @@
 !/mods/git-graph/
 !/mods/quick-actions/
 !/mods/source-control/
+!/mods/space-symbol/
 !/mods/status-branch/
 
 # Per machine: paths, built helpers, caches, type files

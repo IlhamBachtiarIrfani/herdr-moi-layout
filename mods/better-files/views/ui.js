@@ -20,7 +20,7 @@ export const Icon = (name, size = 14) =>
 
 // A file's or folder's icon: Better Icons' full-colour one when it's installed, else this
 // mod's own, tinted. t: the theme the caller already holds, so a row asks Herdr for nothing more.
-export function FileIcon({ icons, path, dir = false, open = false, color, t, size = 14 }) {
+export function FileIcon({ icons, path, dir = false, open = false, color, t, size = 16 }) {
   const picture = fileIcon(icons, path, { dir, open, light: isLight(t.background) });
   return picture ? image(picture).size(size).flex_none() : Icon(dir ? "folder" : "file", size).text_color(color);
 }

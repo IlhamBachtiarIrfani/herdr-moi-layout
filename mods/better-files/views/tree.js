@@ -86,7 +86,7 @@ export const treeMethods = {
       .rounded(7)
       .border_1()
       .border_color(marked ? t.accent : CLEAR)
-      .text_size(TEXT.small)
+      .text_size(TEXT.body)
       .cursor_pointer()
       .drag_paths([path], { on: this.on ?? null })
       .when(selected, (el) => el.bg(t.selected))

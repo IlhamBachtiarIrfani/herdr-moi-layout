@@ -1,6 +1,6 @@
 // The spaces list: right-aligned branches, nested worktrees and a PR status line.
 // Repository facts follow each space's first terminal.
-import { div } from "gpui-kit";
+import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
 import {
   spaces,
@@ -58,6 +58,17 @@ const AVATAR_COLORS = {
   ansi2: "#3fae6a",
   ansi1: "#d9649a",
 };
+
+// The symbols a space can get, as icons/space-<name>.svg (Lucide).
+const SPACE_SYMBOLS = [
+  "rocket", "leaf", "mountain", "anchor", "flame", "compass", "gem", "feather",
+  "shell", "orbit", "sprout", "zap", "cloud", "tent", "sailboat", "bird",
+];
+function spaceSymbol(name) {
+  let h = 0x811c9dc5;
+  for (const ch of name) h = Math.imul(h ^ ch.codePointAt(0), 0x01000193) >>> 0;
+  return `space-${SPACE_SYMBOLS[h % SPACE_SYMBOLS.length]}`;
+}
 
 export class Spaces {
   // ── Lifecycle and refresh scheduling ──────────────────────────────────────
@@ -1119,21 +1130,39 @@ export class Spaces {
     });
   }
 
-  avatar(w, t) {
+  // A space's mark: a Lucide symbol in its color, the one chosen for it (Space Symbol) or else
+  // one picked from its name; grey while its machine is unreachable. Clicking it opens the
+  // picker, and the press stays off the row, so it neither selects nor drags the space.
+  // A space's color, as its symbol and its tree's lit path draw it.
+  markColor(w, t) {
     const color = (this.renderFrame?.colors ?? shared("space.colors") ?? {})[w.id] ?? "ansi6";
-    // Grey while its machine is unreachable, so the space reads as out of reach.
-    const fill = this.offline(w.machine) ? t.dim : color.startsWith("#") ? color : (AVATAR_COLORS[color] ?? t[color]);
+    return this.offline(w.machine) ? t.dim : color.startsWith("#") ? color : (AVATAR_COLORS[color] ?? t[color]);
+  }
+
+  avatar(w, t) {
+    const fill = this.markColor(w, t);
+    const chosen = shared("space.symbols")?.[w.id];
     return h_flex()
-      .size(18)
+      .id(`space-mark-${w.id}`)
+      .size(20)
+      .m(-1)
       .flex_none()
-      .rounded(5)
-      .bg(fill)
       .items_center()
       .justify_center()
-      .text_size(TEXT.avatar)
-      .font_bold()
-      .text_color("#ffffff")
-      .child([...w.name][0]?.toUpperCase() ?? "?");
+      .rounded(5)
+      .cursor_pointer()
+      .tooltip("Change symbol")
+      .hover((s) => s.bg(t.hover))
+      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+      .on_mouse_up("left", (_e, cx) => cx.stop_propagation())
+      .on_click((_e, cx) => {
+        cx.stop_propagation();
+        openOverlay({ mod: "space-symbol", kind: "popup", width: 460, height: 470, props: { space: w.id } });
+      })
+      .child(
+        (chosen ? svg(`mods/space-symbol/icons/${chosen}.svg`).size(16).flex_none() : Icon(spaceSymbol(w.name), 16))
+          .text_color(fill),
+      );
   }
 
   // Share avatar colors with Herdr's own space menus. Do this during data
