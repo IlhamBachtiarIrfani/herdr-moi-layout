@@ -743,10 +743,10 @@ export class Agents {
       .when(split, (el) => el.child(div().flex_none().text_size(TEXT.caption).text_color(t.dim).child(`${tabPanes.length} panes`)))
       // Folded, its agents' most urgent state shows on the row.
       .when(split && this.tabFolded(tab.id) && Boolean(tab.status), (el) => el.child(this.status(t, { status: tab.status })))
-      .when(split, (el) => el.child(this.tabFoldButton(tab.id, t)))
-      // Pin and close always end the row, as on agent rows.
+      // Pin and close, then the fold arrow at the very end, as on a space's row.
       .when(this.hovered === tab.id, (el) => el.child(this.tabPinButton(tab.id, t)))
-      .when(this.hovered === tab.id || (lit && !split), (el) => el.child(this.closeTabButton(tab.id, t)));
+      .when(this.hovered === tab.id || (lit && !split), (el) => el.child(this.closeTabButton(tab.id, t)))
+      .when(split, (el) => el.child(this.tabFoldButton(tab.id, t)));
   }
 
   // The program, quietly after a row's name under its space.
