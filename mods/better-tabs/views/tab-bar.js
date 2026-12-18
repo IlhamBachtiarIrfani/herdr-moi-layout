@@ -1,7 +1,7 @@
 // The bar: one row of tabs that scrolls sideways, the + after them, then the toolbar and ⋮.
 import { div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings } from "herdr";
+import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings, layoutOptions } from "herdr";
 import { find } from "../actions/engine.js";
 import { TEXT, Icon, IconButton, DropLine } from "./ui.js";
 
@@ -286,7 +286,37 @@ export const tabBarMethods = {
     return bar;
   },
 
+  // With the layout's Tabs option on "Sidebar only", the sidebar lists the tabs and the bar
+  // just says where you are: the space, then the shown tab with its icon, program and status.
+  renderWhere(t) {
+    const space = spaces().find((s) => s.active);
+    const tab = space?.tabs?.find((x) => x.active);
+    const ps = panes();
+    const prog = ps.find((p) => p.tab === tab?.id && p.focused)?.program?.name ?? ps.find((p) => p.tab === tab?.id)?.program?.name;
+    return h_flex()
+      .flex_1()
+      .min_w(0)
+      .h(STRIP_HEIGHT - BAR_PADDING / 2)
+      .gap(7)
+      .items_center()
+      .text_size(TEXT.tab)
+      .when(Boolean(space), (el) =>
+        el
+          .child(div().flex_none().text_color(t.muted).child(space.name))
+          .child(div().flex_none().text_color(t.dim).child("/")),
+      )
+      .when(Boolean(tab), (el) =>
+        el
+          .child(this.tabIcon(tab, ps, t) ?? div())
+          .child(div().min_w(0).truncate().font_medium().text_color(t.foreground).tooltip(tab.name).child(tab.name))
+          .when(Boolean(prog) && prog !== tab.name, (el) => el.child(div().flex_none().text_color(t.dim).child(`· ${prog}`)))
+          .when(tab.status === "working", (el) => el.child(Icon("spinner", 12).text_color(t.working).spin(900)))
+          .when(["blocked", "done"].includes(tab.status), (el) => el.child(div().size(6).rounded(3).bg(t[tab.status]))),
+      );
+  },
+
   renderTabList(t) {
+    if (layoutOptions().tabs === "sidebar") return this.renderWhere(t);
     const space = spaces().find((s) => s.active);
     const tabs = space?.tabs ?? [];
     const ps = panes();

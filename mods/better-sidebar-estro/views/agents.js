@@ -14,10 +14,11 @@ import {
   shared,
   setShared,
   setAgentOrder,
+  openOverlay,
 } from "herdr";
 import { loadSettings } from "../settings.js";
 import { DEFAULT_SETTINGS } from "../defaults.js";
-import { TEXT, Icon, IconButton, GroupHeader, Menu, MenuLabel, MenuOption } from "./ui.js";
+import { TEXT, Icon, IconButton, GroupHeader, Menu, MenuLabel, MenuOption, Rail } from "./ui.js";
 
 // Drops what an agent puts before its title: a status glyph or spinner and the
 // separator after it ("✦  Working", "⠋ - Thinking"), and Codex's blinking
@@ -148,6 +149,12 @@ export class Agents {
     this.sortOpen = false;
     this.sortFocus = cx.focus_handle();
     this.folded = new Set();
+    // Split tabs start folded to one row; the ones opened are kept across restarts.
+    try {
+      this.tabsOpen = new Set(JSON.parse(localStorage.getItem("tabs.open") ?? "[]"));
+    } catch {
+      this.tabsOpen = new Set();
+    }
     // Each agent's last state and when it changed (ms), kept across restarts.
     try {
       this.changed = JSON.parse(localStorage.getItem("changed") ?? "{}");
@@ -335,6 +342,73 @@ export class Agents {
           .child(k.name || k.template || k.program?.name || k.address),
       )
       .child(this.status(t, { status: st }, compact));
+  }
+
+  // A split tab's panes, one row each under the tab's row: an agent's with its status (and its
+  // sub-agents beneath), a shell or a mod by its program. Click focuses the pane, double-click
+  // names it, right-click opens Herdr's pane menu.
+  paneRows(list, view, t, shownTab) {
+    return list.flatMap((p, i) => {
+      const last = i === list.length - 1;
+      const a = view.model.find((x) => x.pane === p.pane);
+      const rows = [this.paneRow(p, a, [last ? "└" : "├"], t, shownTab && p.focused)];
+      if (a && !this.folded.has(a.address)) {
+        const subs = this.tree(view.all, a.address, [last ? "" : "│"], view.childrenByParent);
+        rows.push(...subs.map((s) => this.subRow(t, s, view.shown, view.byPriority)));
+      }
+      return rows;
+    });
+  }
+
+  paneRow(p, a, lines, t, on) {
+    const prog = a?.program ?? p.program;
+    const pic = icon(prog, 14, t.foreground);
+    return h_flex()
+      .id(`pane-${p.pane}`)
+      .pr(8)
+      .rounded(8)
+      .h(26)
+      .flex_none()
+      .gap(0)
+      .items_center()
+      .text_size(12.5)
+      .when(on, (el) => el.bg(t.selected))
+      .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
+      .when(true, (el) => this.hoverable(el, p.pane))
+      .on_mouse_down("right", () =>
+        openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "pane", target: { pane: p.pane, terminal: p.terminal } } }),
+      )
+      .on_click((e) => run(e.click_count === 2 ? "pane.rename" : "pane.focus", { pane: p.pane }))
+      // The tab's own line, under its icon, branching into each pane.
+      .children(lines.map((l) => Rail(l, 13)))
+      .child(div().ml(2).mr(8).w(14).flex_none().when(Boolean(pic), (el) => el.child(pic)))
+      .child(
+        div()
+          .flex_1()
+          .truncate()
+          .text_color(on ? t.foreground : t.muted)
+          .child(p.name || prog?.name || p.mod || "Terminal"),
+      )
+      .when(Boolean(a), (el) => el.child(this.status(t, a)))
+      .when(on || this.hovered === p.pane, (el) =>
+        el.child(
+          div()
+            .id(`close-pane-${p.pane}`)
+            .flex_none()
+            .ml(4)
+            .p(2)
+            .rounded(4)
+            .text_color(t.dim)
+            .cursor_pointer()
+            .hover((s) => s.bg(t.hover).text_color(t.foreground))
+            .tooltip("Close pane")
+            .on_click((_e, cx) => {
+              cx.stop_propagation();
+              run("pane.close", { pane: p.pane });
+            })
+            .child(Icon("x", 13)),
+        ),
+      );
   }
 
   // compact: a ! for blocked where a header already says "Needs you".
@@ -592,12 +666,9 @@ export class Agents {
       .when(a.focused, (el) => el.bg(t.selected))
       .cursor_pointer()
       .hover((s) => s.bg(t.hover))
-      .on_hover((on, cx) => {
-        if (on) this.hovered = a.address;
-        else if (hovered) this.hovered = null;
-        cx.notify();
-      })
+      .when(true, (el) => this.hoverable(el, a.address))
       // A double-click renames its tab, as in the tab bar.
+      .on_mouse_down("right", () => this.tabMenu(a.space, a.tab))
       .on_click((e) => run(e.click_count === 2 ? "tab.rename" : "pane.focus", e.click_count === 2 ? { id: a.tab } : { pane: a.pane }))
       .when(Boolean(pic), (el) => el.child(this.agentIcon(a, pic, subs)))
       .child(this.agentName(a, view, t))
@@ -605,7 +676,6 @@ export class Agents {
         el.child(div().text_size(TEXT.badge).text_color(t.dim).child(machine)),
       )
       .when(subs.length > 0, (el) => el.child(this.foldButton(a, subs, t)))
-      .when(hovered, (el) => el.child(this.pinButton(a, t)))
       .when(!hovered && Boolean(when), (el) =>
         el.child(
           div()
@@ -615,11 +685,14 @@ export class Agents {
             .child(duration(view.now - when)),
         ),
       )
-      .child(this.status(t, a, view.byPriority && !a.pinned));
+      .child(this.status(t, a, view.byPriority && !a.pinned))
+      // Pin and close always end the row, after its state.
+      .when(hovered, (el) => el.child(this.pinButton(a, t)).child(this.closeTabButton(a.tab, t)))
+      .when(!hovered && a.focused && Boolean(view.nested), (el) => el.child(this.closeTabButton(a.tab, t)));
   }
 
   // A tab with no agent, under its space in the lists view: its program and its name.
-  tabRow(w, tab, lit, t, view = null) {
+  tabRow(w, tab, lit, t, view = null, split = false) {
     const tabPanes = view?.panesByTab
       ? (view.panesByTab.get(tab.id) ?? [])
       : panes().filter((p) => p.tab === tab.id);
@@ -636,7 +709,9 @@ export class Agents {
     const pub = head
       ? { icon: head.icon, tint: !head.color }
       : { icon: icons[mods[0]?.mod], tint: true };
-    const pic = icon(l?.program, 16, t.dim) ?? icon(pub, 16, t.dim);
+    // A split tab is a group of panes, listed beneath it: a panes mark, not one pane's program.
+    // Its fold arrow sits on the right, as a space's does.
+    const pic = split ? Icon("panels-top-left", 15).text_color(t.dim) : icon(l?.program, 16, t.dim) ?? icon(pub, 16, t.dim);
     return h_flex()
       .id(`tab-${tab.id}`)
       .px(8)
@@ -648,6 +723,8 @@ export class Agents {
       .when(lit, (el) => el.bg(t.selected))
       .cursor_pointer()
       .hover((s) => s.bg(t.hover))
+      .when(true, (el) => this.hoverable(el, tab.id))
+      .on_mouse_down("right", () => this.tabMenu(w.id, tab.id))
       .on_click((e) => {
         if (e.click_count === 2) return run("tab.rename", { id: tab.id });
         run("space.select", { id: w.id });
@@ -661,8 +738,15 @@ export class Agents {
           .gap(5)
           .items_center()
           .child(div().min_w(0).truncate().text_color(lit ? t.foreground : t.muted).child(name))
-          .when(Boolean(prog) && prog !== name, (el) => el.child(this.programName(prog, t))),
-      );
+          .when(!split && Boolean(prog) && prog !== name, (el) => el.child(this.programName(prog, t))),
+      )
+      .when(split, (el) => el.child(div().flex_none().text_size(TEXT.caption).text_color(t.dim).child(`${tabPanes.length} panes`)))
+      // Folded, its agents' most urgent state shows on the row.
+      .when(split && this.tabFolded(tab.id) && Boolean(tab.status), (el) => el.child(this.status(t, { status: tab.status })))
+      .when(split, (el) => el.child(this.tabFoldButton(tab.id, t)))
+      // Pin and close always end the row, as on agent rows.
+      .when(this.hovered === tab.id, (el) => el.child(this.tabPinButton(tab.id, t)))
+      .when(this.hovered === tab.id || (lit && !split), (el) => el.child(this.closeTabButton(tab.id, t)));
   }
 
   // The program, quietly after a row's name under its space.
@@ -742,6 +826,113 @@ export class Agents {
       })
       .child(Icon(`chevron-${open ? "down" : "right"}`, 11))
       .when(!open, (el) => el.child(String(subs.length)));
+  }
+
+  tabFolded(tab) {
+    return !this.tabsOpen.has(tab);
+  }
+
+  tabFoldButton(tab, t) {
+    const folded = this.tabFolded(tab);
+    return div()
+      .id(`tab-fold-${tab}`)
+      .size(18)
+      .flex_none()
+      .flex()
+      .items_center()
+      .justify_center()
+      .rounded(4)
+      .text_color(t.dim)
+      .cursor_pointer()
+      .tooltip(folded ? "Show panes" : "Fold panes")
+      .hover((s) => s.bg(t.hover).text_color(t.foreground))
+      .on_click((_e, cx) => {
+        cx.stop_propagation();
+        if (!this.tabsOpen.delete(tab)) this.tabsOpen.add(tab);
+        localStorage.setItem("tabs.open", JSON.stringify([...this.tabsOpen]));
+        cx.notify();
+      })
+      .child(Icon(`chevron-${folded ? "right" : "down"}`, 11));
+  }
+
+  // One row is hovered at a time, by its key; entering another row moves it, and leaving the
+  // list clears it (lists.js), so a × never stays behind on a row the pointer left.
+  hoverable(el, key) {
+    return el.on_hover((on, cx) => {
+      if (on) this.hovered = key;
+      else if (this.hovered === key) this.hovered = null;
+      cx.notify();
+    });
+  }
+
+  // The last row under a space: Herdr's new-tab menu (a terminal, an agent, a worktree) for it.
+  // The menu makes its tab in the shown space, so the space is shown first.
+  newTabRow(w, t) {
+    return h_flex()
+      .id(`new-tab-${w.id}`)
+      .px(8)
+      .h(28)
+      .flex_none()
+      .rounded(8)
+      .items_center()
+      .gap(9)
+      .text_color(t.dim)
+      .cursor_pointer()
+      .hover((s) => s.bg(t.hover).text_color(t.foreground))
+      .on_click(() => {
+        if (!w.active) run("space.select", { id: w.id });
+        openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 });
+      })
+      .child(div().w(16).flex_none().flex().justify_center().child(Icon("plus", 13)))
+      .child(div().flex_1().child("New tab"));
+  }
+
+  // Herdr's tab menu, as the tab bar opens it.
+  tabMenu(space, tab) {
+    openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: tab, space } } });
+  }
+
+  // Closes the row's tab and its terminals, as the tab bar's × does.
+  closeTabButton(tab, t) {
+    return div()
+      .id(`close-tab-${tab}`)
+      .flex_none()
+      .p(2)
+      .rounded(4)
+      .text_color(t.dim)
+      .cursor_pointer()
+      .hover((s) => s.bg(t.hover).text_color(t.foreground))
+      .tooltip("Close tab")
+      .on_click((_e, cx) => {
+        cx.stop_propagation();
+        run("tab.close", { id: tab });
+        this.hovered = null;
+        cx.notify();
+      })
+      .child(Icon("x", 13));
+  }
+
+  // Tabs other than an agent's (a shell, the Graph, a file) are pinned by the sidebar, in shared
+  // "sidebar.pinned-tabs"; an agent's pin stays Herdr's own (terminal.pin), seen by every window.
+  tabPinButton(tab, t) {
+    const list = shared("sidebar.pinned-tabs") ?? [];
+    const pinned = list.includes(tab);
+    return div()
+      .id(`pin-tab-${tab}`)
+      .flex_none()
+      .p(2)
+      .rounded(4)
+      .text_color(t.dim)
+      .cursor_pointer()
+      .hover((s) => s.bg(t.hover).text_color(t.foreground))
+      .tooltip(pinned ? "Unpin" : "Pin to the top")
+      .on_click((_e, cx) => {
+        cx.stop_propagation();
+        setShared("sidebar.pinned-tabs", pinned ? list.filter((x) => x !== tab) : [...list, tab]);
+        this.hovered = null;
+        cx.notify();
+      })
+      .child(Icon(pinned ? "pin-off" : "pin", 13));
   }
 
   pinButton(a, t) {

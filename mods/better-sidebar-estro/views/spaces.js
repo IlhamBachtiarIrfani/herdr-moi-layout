@@ -816,14 +816,23 @@ export class Spaces {
     return div()
       .id(`machine-add-${m ?? "local"}`)
       .flex_none()
-      .px(4)
+      .flex()
+      .items_center()
+      .gap(3)
+      .h(18)
+      .px(5)
       .rounded(4)
+      .border_1()
+      .border_color(t.border)
+      .text_color(t.muted)
+      .tooltip("New space on this machine")
       .hover((s) => s.bg(t.hover).text_color(t.foreground))
       .on_click((_e, cx) => {
         cx.stop_propagation();
         run("space.new", { machine: m ?? "" });
       })
-      .child("+");
+      .child(Icon("plus", 11))
+      .child("Space");
   }
 
   // ── Branch and PR descriptions ───────────────────────────────────────────

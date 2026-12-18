@@ -4,6 +4,18 @@
   ],
   "title": "Moi",
   "preview": "layouts/moi-layout.svg",
+  "options": {
+    "tabs": {
+      "kind": "choice",
+      "label": "Tabs",
+      "description": "Where a space's tabs show: in the top bar, or only under the space in the sidebar (the top bar then says where you are).",
+      "default": "top",
+      "choices": [
+        { "value": "top", "label": "Top bar" },
+        { "value": "sidebar", "label": "Sidebar only" }
+      ]
+    }
+  },
   "theme": "graphite",
   "font_size": 12,
   "id": "root",

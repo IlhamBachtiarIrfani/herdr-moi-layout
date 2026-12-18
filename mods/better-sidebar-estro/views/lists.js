@@ -2,7 +2,7 @@
 // each space's tabs and agents under it, and Agents. With `combined: false` in the settings: the
 // two lists one above the other, as two blocks of this mod would draw them.
 import { v_flex, h_flex } from "gpui-base";
-import { focused, theme, setAgentOrder } from "herdr";
+import { focused, theme, setAgentOrder, shared } from "herdr";
 import { Spaces } from "./spaces.js";
 import { Agents } from "./agents.js";
 import { TEXT, Badge, Rail } from "./ui.js";
@@ -72,7 +72,26 @@ export class Lists {
       if (!list) agentsByTab.set(a.tab, (list = []));
       list.push(a);
     }
-    this.spaces.above = () => (pinned ? this.agents.groupRows(pinned, 0, view, t) : []);
+    // Pinned tabs (the sidebar's own list) join the pinned agents at the top, and leave their space.
+    const pinnedTabIds = new Set(shared("sidebar.pinned-tabs") ?? []);
+    const pinnedTabs = view.sp.flatMap((w) =>
+      w.tabs.filter((tab) => pinnedTabIds.has(tab.id)).map((tab) => ({ w, tab })),
+    );
+    const shownTabNow = "shownTab" in view ? view.shownTab : focused()?.tab;
+    this.spaces.above = () => {
+      if (!pinned && !pinnedTabs.length) return [];
+      const group = { id: "pinned", label: "Pinned", status: null, ...pinned, members: pinned?.members ?? [] };
+      const header = this.agents.groupHeader({ ...group, members: [...group.members, ...pinnedTabs.map((x) => x.tab)] }, 0, view, t);
+      if (this.agents.folded.has("pinned")) return [header];
+      return [
+        header,
+        ...group.members.flatMap((a, i) => this.agents.agentWithSubs(a, i, view, t)),
+        ...pinnedTabs.map(({ w, tab }) => {
+          const split = (view.panesByTab.get(tab.id) ?? []).length > 1;
+          return this.agents.tabRow(w, tab, tab.id === shownTabNow, t, view, split);
+        }),
+      ];
+    };
     // The last line is this row's own; `lit` colors the path from the space to its selected row.
     const nest = (lines, row, lit = null, color = null) =>
       h_flex()
@@ -83,36 +102,62 @@ export class Lists {
     // Every tab shows: a tab with agents as its agents, any other as itself.
     const shownTab = "shownTab" in view ? view.shownTab : focused()?.tab;
     this.spaces.under = ({ w, tree, kids }) => {
-      const items = w.tabs.flatMap((tab) =>
-        hasAgentTab.has(tab.id)
+      // A split tab shows as itself, with a row per pane beneath; a one-pane tab as its agents,
+      // or as itself.
+      const items = w.tabs.flatMap((tab) => {
+        if (pinnedTabIds.has(tab.id)) return [];
+        const split = view.panesByTab.get(tab.id) ?? [];
+        if (split.length > 1 && !tab.settled) return [{ tab, split }];
+        return hasAgentTab.has(tab.id)
           ? (agentsByTab.get(tab.id) ?? []).map((a) => ({ a }))
-          : tab.settled ? [] : [{ tab }],
-      );
-      for (const x of items) if (x.a) order.push(x.a.address);
+          : tab.settled ? [] : [{ tab }];
+      });
+      for (const x of items) {
+        if (x.a) order.push(x.a.address);
+        for (const p of x.split ?? []) {
+          const a = all.find((a) => a.pane === p.pane && !pins.has(a.address));
+          if (a) order.push(a.address);
+        }
+      }
+      // Each space ends with a row to add a tab to it, where the tab will appear.
+      items.push({ newTab: true });
       const before = tree ? [tree.startsWith("└") ? "" : "│"] : [];
       // The selected row (the focused agent, or the shown tab): the line down to it takes the
       // space's color.
-      const at = items.findIndex((x) => (x.a ? x.a.focused : x.tab.id === shownTab));
+      const at = items.findIndex((x) => (x.a ? x.a.focused : x.tab?.id === shownTab));
       const color = at < 0 ? null : this.spaces.markColor(w, t);
+      const folded = (x) => this.agents.tabFolded(x.tab.id);
       return items.flatMap((x, i) => {
         const last = i === items.length - 1 && !kids;
         const lit = { above: i <= at, branch: i === at, below: i < at };
+        if (x.newTab) return [nest([...before, last ? "└" : "├"], this.agents.newTabRow(w, t), lit, color)];
         const [row, ...subs] = x.a
           ? this.agents.agentWithSubs(x.a, i, nested, t)
-          : [this.agents.tabRow(w, x.tab, x.tab.id === shownTab, t, view)];
+          : [
+              // Folded, a split tab is one row, lit while it shows; open, its shown pane is.
+              this.agents.tabRow(w, x.tab, (!x.split || folded(x)) && x.tab.id === shownTab, t, view, Boolean(x.split)),
+              ...(x.split && !folded(x) ? this.agents.paneRows(x.split, nested, t, x.tab.id === shownTab) : []),
+            ];
         return [
           nest([...before, last ? "└" : "├"], row, lit, color),
           ...subs.map((s) => nest([...before, last ? "" : "│"], s, lit, color)),
         ];
       });
     };
-    // One row lit: a space whose focused agent or tab shows beneath it leaves it to that row.
+    // One row lit: a space whose shown tab (or one of its panes, or its focused agent) shows
+    // beneath it leaves the light to that row.
     this.spaces.quiet = (w) =>
-      focusedSpaces.has(w.id) || w.tabs.some((tab) => tab.id === shownTab && !hasAgentTab.has(tab.id));
+      focusedSpaces.has(w.id) || w.tabs.some((tab) => tab.id === shownTab);
     const frame = this.spaces.createFrame({ sp: view.sp, ps: view.allPanes });
     const body = this.spaces.body(t, frame);
     setAgentOrder(order);
-    return root.child(body);
+    return root
+      .on_hover((on, cx) => {
+        if (on || this.agents.hovered === null) return;
+        this.agents.hovered = null;
+        cx.notify();
+      })
+      .child(body);
   }
 
   // Tabs side by side from the left, the picked one filled.
