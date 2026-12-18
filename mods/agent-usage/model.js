@@ -122,8 +122,10 @@ export function metaText(p, now, homeDir) {
 // A note split into text and `code` parts: odd entries are code.
 export const calloutParts = (note) => note.split("`");
 
-// The window that runs out soonest before its reset, at the current pace, for the heading's
-// warning badge: { tag, short, minutes, resetIn }, or null. Full windows already say "full".
+// The heading's warning badge: a limit of a day or longer (a 5h one resets soon anyway) that runs
+// out before its reset at the current pace; the longest such window wins, then the soonest.
+// { tag, short, minutes, resetIn }, or null. Full windows already say "full".
+const WARN_MIN_WINDOW = 24 * 60;
 export function earliestRunOut(members) {
   let best = null;
   for (const p of members) {
@@ -131,8 +133,9 @@ export function earliestRunOut(members) {
     for (const w of p.windows ?? []) {
       const r = w.runOut;
       if (!r?.emptyBeforeReset || w.usedPercentage >= 100 || !(r.minutesToEmpty > 0)) continue;
-      if (best && best.minutes <= r.minutesToEmpty) continue;
-      best = { tag: w.tag, short: r.text.replace(/^empty in\s*~?/i, ""), minutes: r.minutesToEmpty, resetIn: w.resetIn };
+      if (!(w.windowMinutes >= WARN_MIN_WINDOW)) continue;
+      if (best && (best.window > w.windowMinutes || (best.window === w.windowMinutes && best.minutes <= r.minutesToEmpty))) continue;
+      best = { tag: w.tag, short: r.text.replace(/^empty in\s*~?/i, ""), minutes: r.minutesToEmpty, resetIn: w.resetIn, window: w.windowMinutes };
     }
   }
   return best;

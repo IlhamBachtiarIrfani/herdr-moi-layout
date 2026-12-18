@@ -34,7 +34,8 @@ The layout brings its own look: Graphite, 12 px terminal text, a 336 px sidebar 
 - `better-sidebar-estro`: spaces (with their tabs and branches) and agents. Spaces fold from a chevron on each
   row, and one in the tab bar folds them all. A space with a blocked agent never stays folded.
 - `agent-usage`: Claude, Codex and agy usage meters at the bottom of the sidebar.
-- `better-tabs`: the tab bar, with buttons for the side panel.
+- `better-tabs`: the top bar, with buttons for the side panel. By default tabs live only in the sidebar and the bar
+  shows "space / tab"; the layout's Tabs option (Settings > Look) brings the tab row back.
 - `better-changes`: the pane header: file name, folder and the pane's +/- changes.
 - `better-files`: the Files tree, with a short VS Code style right-click menu (open beside, rename, delete,
   new file, copy path, send to agent).

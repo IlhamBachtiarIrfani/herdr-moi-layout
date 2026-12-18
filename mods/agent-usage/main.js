@@ -292,10 +292,10 @@ export default class AgentUsage extends View {
       .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(t.dim)
         .child(grouped ? `${g.members.length} accounts` : hint(first, home())))
       .when(stale, (el) => el.child(div().flex_none().px(5).rounded(4).bg(t.ansi3 + "22").text_size(10.5).text_color(t.ansi3).child("stale")))
-      // Using a limit faster than it resets: which one, and when it would run out.
+      // A long limit used faster than it resets: which one, and when it would be full.
       .when(Boolean(early), (el) => el.child(div().id(`early-${index}`).flex_none().px(5).rounded(4).bg(t.ansi3 + "22").text_size(10.5)
-        .text_color(t.ansi3).tooltip(`At the current pace the ${early.tag} limit runs out in ${early.short}, before it resets in ${early.resetIn}`)
-        .child(`⚠ ${early.tag} out in ${early.short}`)));
+        .text_color(t.ansi3).tooltip(`At the current pace the ${early.tag} limit is full in ${early.short}, before it resets in ${early.resetIn}`)
+        .child(`⚠ ${early.tag} full in ${early.short}`)));
     return v_flex().id(`group-${index}`).px(14).pt(6).pb(8).when(index > 0, (el) => el.border_t(1).border_color(t.border))
       .child(heading)
       .children(g.members.map((p) => this.account(p, grouped, t, now)));
@@ -307,20 +307,24 @@ export default class AgentUsage extends View {
     const stale = p.status === "stale";
     const used = percentWord(this.report) === "used";
     const rows = [];
+    // A long limit used faster than it resets: its hover says when it runs out (the heading's badge says it too).
+    const early = earliestRunOut([p]);
     if (grouped) rows.push(div().h(24).flex().items_center().text_size(12.5).font_medium().child(accountTitle(p)));
     for (const w of p.windows) {
       const band = bands[w.band] ?? t.muted;
       const full = (used ? w.displayPercent : 100 - w.displayPercent) >= 100;
       // The reset time always shows; the run-out estimate is on hover.
       const out = !full && w.runOut?.text ? w.runOut.text.replace(/^empty in\s*/i, "Runs out in ") : null;
+      const warn = early?.tag === w.tag;
       rows.push(h_flex().id(`w-${w.tag}`).h(22).gap(8).items_center().when(stale, (el) => el.opacity(0.5))
-        .when(Boolean(out), (el) => el.tooltip(`${out} at the current pace`))
+        .when(Boolean(out), (el) => el.tooltip(`${out} at the current pace${warn ? `, before it resets in ${w.resetIn}` : ""}`))
         .child(div().w(24).flex_none().font_family(monoFont()).text_size(11.5).text_color(t.muted).child(w.tag))
         .child(div().flex_1().min_w(0).h(6).rounded(3).bg(band + "26")
           .child(div().h_full().rounded(3).bg(band).w(fillWidth(w))))
         .child(div().w(34).flex_none().text_right().text_size(12).text_color(band).child(full ? "full" : `${w.displayPercent}%`))
         .child(div().w(92).flex_none().text_right().text_size(11.5).text_color(t.dim)
           .child(w.resetIn ? `resets ${w.resetIn}` : "")));
+
     }
     // Hidden unless local.json sets "showPaneShare": true (the per-pane split is noisy).
     const share = shareLine(p, this.paths.showPaneShare);

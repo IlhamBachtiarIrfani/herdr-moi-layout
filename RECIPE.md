@@ -21,7 +21,8 @@ borders `#ffffff18`, accent `#96b2d7`). The layout draws its own title bar; macO
   - **Usage**, 204 px: one line per limit (Claude 5 h, week, Codex, agy), a percentage and a 5 px bar.
   - 37 px footer: new space and settings.
 - **Work column**:
-  - 42 px **tab bar** on `chrome`, browser style: the space's tabs in one row that scrolls sideways, each 220 px
+  - 42 px **top bar** on `chrome`. By default (layout option `tabs: "sidebar"`) it shows "space / tab" where the
+    tabs would be, and tabs live under their space in the sidebar. With `tabs: "top"` it is a tab bar, browser style: the space's tabs in one row that scrolls sideways, each 220 px
     with no gap between them and a thin line between inactive ones. The shown tab is open at the bottom, in the
     panes' `background`, and sits right on the pane below. A status dot for agents, `+`, then Files, Changes, PRs
     and Actions buttons on the right and a panel toggle (36 px). Draggable to move the window.
