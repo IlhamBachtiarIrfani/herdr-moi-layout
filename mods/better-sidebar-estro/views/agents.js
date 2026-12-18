@@ -597,7 +597,8 @@ export class Agents {
         else if (hovered) this.hovered = null;
         cx.notify();
       })
-      .on_click(() => run("pane.focus", { pane: a.pane }))
+      // A double-click renames its tab, as in the tab bar.
+      .on_click((e) => run(e.click_count === 2 ? "tab.rename" : "pane.focus", e.click_count === 2 ? { id: a.tab } : { pane: a.pane }))
       .when(Boolean(pic), (el) => el.child(this.agentIcon(a, pic, subs)))
       .child(this.agentName(a, view, t))
       .when(Boolean(machine), (el) =>
@@ -647,7 +648,8 @@ export class Agents {
       .when(lit, (el) => el.bg(t.selected))
       .cursor_pointer()
       .hover((s) => s.bg(t.hover))
-      .on_click(() => {
+      .on_click((e) => {
+        if (e.click_count === 2) return run("tab.rename", { id: tab.id });
         run("space.select", { id: w.id });
         run("tab.select", { id: tab.id });
       })

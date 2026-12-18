@@ -16,7 +16,7 @@ import { exec, home, appHome, readTextFile, watchFolder, agents, panes, layout, 
 import {
   FAMILIES, bandColors, fillWidth, openPanes, groupAccounts, groupName, accountTitle, hint, percentWord,
   shareLine, noDataText, metaText, calloutParts, lowCacheText, emptyStateTitle,
-  footerText, errorText,
+  footerText, errorText, earliestRunOut,
   usagebarCommand,
 } from "./model.js";
 
@@ -283,6 +283,7 @@ export default class AgentUsage extends View {
   group(g, index, t, now) {
     const first = g.members[0], grouped = g.members.length > 1;
     const stale = !grouped && first.status === "stale";
+    const early = earliestRunOut(g.members);
     const about = g.members.map((p) => [accountTitle(p), p.planType, metaText(p, now, home()), p.currentLoginEmail && `login ${p.currentLoginEmail}`]
       .filter(Boolean).join(" · ")).join("\n");
     const heading = h_flex().id(`head-${index}`).h(30).gap(8).items_center().tooltip(about)
@@ -290,7 +291,11 @@ export default class AgentUsage extends View {
       .child(div().flex_none().font_semibold().child(groupName(g)))
       .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(t.dim)
         .child(grouped ? `${g.members.length} accounts` : hint(first, home())))
-      .when(stale, (el) => el.child(div().flex_none().px(5).rounded(4).bg(t.ansi3 + "22").text_size(10.5).text_color(t.ansi3).child("stale")));
+      .when(stale, (el) => el.child(div().flex_none().px(5).rounded(4).bg(t.ansi3 + "22").text_size(10.5).text_color(t.ansi3).child("stale")))
+      // Using a limit faster than it resets: which one, and when it would run out.
+      .when(Boolean(early), (el) => el.child(div().id(`early-${index}`).flex_none().px(5).rounded(4).bg(t.ansi3 + "22").text_size(10.5)
+        .text_color(t.ansi3).tooltip(`At the current pace the ${early.tag} limit runs out in ${early.short}, before it resets in ${early.resetIn}`)
+        .child(`⚠ ${early.tag} out in ${early.short}`)));
     return v_flex().id(`group-${index}`).px(14).pt(6).pb(8).when(index > 0, (el) => el.border_t(1).border_color(t.border))
       .child(heading)
       .children(g.members.map((p) => this.account(p, grouped, t, now)));

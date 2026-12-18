@@ -122,6 +122,22 @@ export function metaText(p, now, homeDir) {
 // A note split into text and `code` parts: odd entries are code.
 export const calloutParts = (note) => note.split("`");
 
+// The window that runs out soonest before its reset, at the current pace, for the heading's
+// warning badge: { tag, short, minutes, resetIn }, or null. Full windows already say "full".
+export function earliestRunOut(members) {
+  let best = null;
+  for (const p of members) {
+    if (p.status === "stale") continue;
+    for (const w of p.windows ?? []) {
+      const r = w.runOut;
+      if (!r?.emptyBeforeReset || w.usedPercentage >= 100 || !(r.minutesToEmpty > 0)) continue;
+      if (best && best.minutes <= r.minutesToEmpty) continue;
+      best = { tag: w.tag, short: r.text.replace(/^empty in\s*~?/i, ""), minutes: r.minutesToEmpty, resetIn: w.resetIn };
+    }
+  }
+  return best;
+}
+
 // The one-line account name in the compact view.
 export function compactName(p, g) {
   const family = FAMILIES[g.family]?.name ?? p.label;
