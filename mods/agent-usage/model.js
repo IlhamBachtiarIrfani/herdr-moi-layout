@@ -87,18 +87,21 @@ export function untilText(ms) {
 }
 
 // One account across refreshes: its provider (with its machine) and its login.
-export const accountKey = (p) => `${p.providerId}|${p.identity ?? ""}`;
+export const accountKey = (p) => (p.identity?.includes("@") ? `${p.family}|${p.identity.toLowerCase()}` : `${p.providerId}|${p.identity ?? ""}`);
 
 // Every open Claude session writes its own last reading to one shared file, so an idle
 // session can put back old numbers: a lower percent, or no 5h window. Use within a window
 // only grows until it resets, so per account and window the latest reset wins, then the
 // highest use; a window a reading leaves out stays until it resets. memory: kept by the caller.
+const live = (w, now) => !w.resetsAt || w.resetsAt * 1000 > now;
+// Of two readings of one window, a is the truer one: still running, a later reset, else more used.
+const truer = (a, b, now) =>
+  live(a, now) && (!live(b, now) || (a.resetsAt ?? 0) > (b.resetsAt ?? 0) ||
+    (a.resetsAt === b.resetsAt && a.usedPercentage > b.usedPercentage));
+
 export function steadyReport(report, memory, now) {
   if (!report?.providers) return report;
-  const live = (w) => !w.resetsAt || w.resetsAt * 1000 > now;
-  const better = (old, w) =>
-    live(old) && (!live(w) || (old.resetsAt ?? 0) > (w.resetsAt ?? 0) ||
-      (old.resetsAt === w.resetsAt && old.usedPercentage > w.usedPercentage));
+  const better = (old, w) => truer(old, w, now);
   const providers = report.providers.map((p) => {
     const key = accountKey(p);
     const kept = memory.get(key) ?? {};
@@ -108,11 +111,38 @@ export function steadyReport(report, memory, now) {
       out[w.tag] = old && better(old, w) ? { ...old, resetIn: old.resetsAt ? untilText(old.resetsAt * 1000 - now) : w.resetIn } : w;
     }
     for (const [tag, old] of Object.entries(kept))
-      if (!out[tag] && old.resetsAt && live(old)) out[tag] = { ...old, resetIn: untilText(old.resetsAt * 1000 - now) };
+      if (!out[tag] && old.resetsAt && live(old, now)) out[tag] = { ...old, resetIn: untilText(old.resetsAt * 1000 - now) };
     memory.set(key, out);
     return { ...p, windows: Object.values(out).sort((a, b) => (a.windowMinutes ?? 0) - (b.windowMinutes ?? 0)) };
   });
   return { ...report, providers };
+}
+
+// One login signed in on two machines (or read twice) is one account: one card, each window
+// its truest reading. Only logins that are emails join; folders (~/.codex) stay apart.
+export function joinAccounts(report, now) {
+  if (!report?.providers) return report;
+  const byLogin = new Map(), out = [];
+  for (const p of report.providers) {
+    const login = p.identity?.includes("@") ? `${p.family}|${p.identity.toLowerCase()}` : null;
+    const first = login && byLogin.get(login);
+    if (!first) {
+      const row = { ...p, windows: [...(p.windows ?? [])] };
+      if (login) byLogin.set(login, row);
+      out.push(row);
+      continue;
+    }
+    for (const w of p.windows ?? []) {
+      const i = first.windows.findIndex((x) => x.tag === w.tag);
+      if (i === -1) first.windows.push(w);
+      else if (truer(w, first.windows[i], now)) first.windows[i] = w;
+    }
+    first.windows.sort((a, b) => (a.windowMinutes ?? 0) - (b.windowMinutes ?? 0));
+    if (p.status === "ok" || first.status === "no-data") first.status = p.status;
+    first.fetchedAtMs = Math.max(first.fetchedAtMs ?? 0, p.fetchedAtMs ?? 0);
+    first.inUse = first.inUse !== false || p.inUse !== false;
+  }
+  return { ...report, providers: out };
 }
 
 // Entries shown as rows (a second dir signed into an account already

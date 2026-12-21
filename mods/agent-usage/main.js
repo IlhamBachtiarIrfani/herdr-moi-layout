@@ -14,7 +14,7 @@ import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { exec, machines, home, appHome, readTextFile, watchFolder, agents, panes, layout, theme, settings, run, props } from "herdr";
 import {
-  FAMILIES, ago, mergeReports, steadyReport, accountKey, bandColors, fillWidth, openPanes, groupAccounts, groupName, accountTitle, hint, percentWord,
+  FAMILIES, ago, mergeReports, joinAccounts, steadyReport, accountKey, bandColors, fillWidth, openPanes, groupAccounts, groupName, accountTitle, hint, percentWord,
   shareLine, noDataText, metaText, calloutParts, lowCacheText, emptyStateTitle,
   footerText, errorText, earliestRunOut,
   usagebarCommand,
@@ -131,7 +131,7 @@ export default class AgentUsage extends View {
         if (report.version !== 1) throw new Error(`unsupported usagebar report version ${report.version}`);
         const remotes = await this.remoteReports(wantAll);
         if (stale()) return;
-        this.report = steadyReport(mergeReports(report, remotes), this.steady, Date.now()); this.error = null; this.updatedAt = Date.now();
+        this.report = steadyReport(joinAccounts(mergeReports(report, remotes), Date.now()), this.steady, Date.now()); this.error = null; this.updatedAt = Date.now();
         localStorage.setItem("steady", JSON.stringify([...this.steady]));
         this.watch(report, cx);
       } catch (e) {
@@ -408,7 +408,7 @@ export default class AgentUsage extends View {
         .child(div().flex_none().text_color(t.dim).child(share.tag))
         .child(div().flex_1().min_w(0).text_color(t.muted).child(share.text)));
     }
-    if (p.status === "no-data") rows.push(div().py(3).text_size(12).text_color(t.dim).child(noDataText(p, home())));
+    if (p.status === "no-data" && !p.windows?.length) rows.push(div().py(3).text_size(12).text_color(t.dim).child(noDataText(p, home())));
     // The boxed callout is for something the user must fix (a login).
     else if (p.status === "needs-login" && p.note) rows.push(this.callout(p.note, t));
     return v_flex().pl(24).children(rows);
