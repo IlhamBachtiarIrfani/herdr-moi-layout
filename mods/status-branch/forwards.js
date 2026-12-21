@@ -5,7 +5,8 @@ import { exec, hc, setShared } from "herdr";
 
 export async function listTunnels() {
   const [ps, ms] = await Promise.all([
-    exec("pgrep", ["-lf", "ssh -f -N"]),
+    // This user's processes only: another account's look-alike is not a forward of ours.
+    exec("/bin/sh", ["-c", 'pgrep -u "$(id -u)" -lf "ssh -f -N"']),
     hc(["machine", "ls", "--json"]),
   ]);
   const machines = JSON.parse(ms.stdout || "{}").machines ?? [];

@@ -4,8 +4,13 @@
 # stays open in the background until ssh or this computer stops.
 target=$1 port=$2
 # An open tunnel: ssh -f ... -L <here>:localhost:<port> <target>
-here=$(pgrep -lf "ssh -f -N" | sed -n "s/.* -L \([0-9]*\):localhost:$port $target\$/\1/p" | head -1)
-if [ -n "$here" ]; then echo "$here"; exit 0; fi
+# Only this user's ssh, and only if that very process is the one listening on the port:
+# another account's look-alike process or listener is never reused.
+pgrep -u "$(id -u)" -lf "ssh -f -N" | sed -n "s/^\([0-9]*\) .* -L \([0-9]*\):localhost:$port $target\$/\1 \2/p" |
+while read -r pid here; do
+  if lsof -a -nP -p "$pid" -iTCP:"$here" -sTCP:LISTEN >/dev/null 2>&1; then echo "$here"; exit 3; fi
+done
+[ $? -eq 3 ] && exit 0
 # The same number when it's free here (so the page keeps its own address), else the next free one.
 here=$port
 [ "$here" -lt 1024 ] && here=$((8000 + port))
