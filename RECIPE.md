@@ -59,7 +59,7 @@ borders `#ffffff18`, accent `#96b2d7`). The layout draws its own title bar; macO
 ## Built from
 
 - `layouts/moi-layout.json` (cloned from munza's Estro): root `row`, `titlebar: "none"`, `background: "canvas"`,
-  `terminal_padding: [14, 12]`, `link_handlers: ["editor-links"]`.
+  `terminal_padding: [14, 12]`, `link_handlers: ["editor-links", "remote-links"]`.
   - `sidebar` column (`chrome`, not resizable): `brand` (`better-sidebar-estro`, `view: "brand"`), `sidebar-lists`
     (`better-sidebar-estro`, `view: "lists"`), `usage` (`agent-usage`, `providers: ["claude","codex","agy"]`),
     `sidebar-footer` (`better-sidebar-estro`, `view: "footer"`).

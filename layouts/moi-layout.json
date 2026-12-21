@@ -1,6 +1,7 @@
 {
   "link_handlers": [
-    "editor-links"
+    "editor-links",
+    "remote-links"
   ],
   "title": "Moi",
   "preview": "layouts/moi-layout.svg",

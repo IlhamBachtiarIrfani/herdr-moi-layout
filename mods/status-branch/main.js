@@ -1,6 +1,7 @@
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { spaces, agents, theme, run, window, keys } from "herdr";
+import { spaces, agents, theme, run, window, keys, shared, openOverlay, checking } from "herdr";
+import { shareTunnels } from "./forwards.js";
 
 function formatShortcut(keys, mac) {
   const labels = mac
@@ -50,6 +51,26 @@ function formatShortcut(keys, mac) {
 }
 
 export default class WorkspaceStatus extends View {
+  init() {
+    // Tunnels outlive the app: read them once at start, so the bar shows them.
+    if (!checking()) shareTunnels().catch(() => {});
+  }
+
+  // Remote Links' open tunnels to other machines: which port from where, or how many.
+  // Opens its list, to open or close them.
+  forwards(t) {
+    const list = shared("remote-links.tunnels") ?? [];
+    if (!list.length) return null;
+    const one = list[0];
+    const text = list.length === 1 ? `localhost:${one.here} from ${one.machine}` : `${list.length} ports forwarded`;
+    return h_flex().id("forwards").gap(6).items_center().px(4).rounded(4).cursor_pointer().text_color(t.accent)
+      .hover(s => s.bg(t.hover))
+      .tooltip(list.map(x => `localhost:${x.here} → ${x.machine}:${x.port}`).join("\n"))
+      .on_click(() => openOverlay({ mod: "remote-links", kind: "popup", width: 340, height: 60 + 34 * list.length }))
+      .child(svg("mods/remote-links/arrow-left-right.svg").size(13))
+      .child(text);
+  }
+
   // The palette key as actually bound, not a hardcoded one; without a
   // binding the hint stays useful ("commands") instead of lying.
   hint(t) {
@@ -72,6 +93,7 @@ export default class WorkspaceStatus extends View {
         .hover(s => s.bg(t.hover).text_color(t.foreground)).on_click(() => run("mod.open", { name: "branch-switch" })))
       .child(h_flex().gap(6).items_center().child(div().size(6).rounded(3).bg(t.dim)).child(`${list.length} ${list.length === 1 ? "agent" : "agents"}`)
         .when(needs > 0, el => el.child(div().text_color(t.blocked).child(`· ${needs} ${needs === 1 ? "needs" : "need"} you`))))
+      .child(this.forwards(t) ?? div())
       .child(div().flex_1())
       .child(div().id("palette").text_color(t.dim).on_click(() => run("app.palette")).child(this.hint(t)));
   }

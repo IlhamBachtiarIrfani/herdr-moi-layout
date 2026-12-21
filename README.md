@@ -47,6 +47,8 @@ The layout brings its own look: Graphite, 12 px terminal text, a 336 px sidebar 
 - `file-editor`: the editor. Markdown opens rendered; images, PDFs, SVG and HTML show as previews. Unsaved
   text survives closing and restarting. Save, Preview and History buttons.
 - `editor-links`: Cmd-click a path in a terminal (`src/x.js:10`) to open it at that line.
+- `remote-links`: Cmd-click a `localhost` link in another machine's terminal to open it here through an ssh
+  tunnel; the bottom bar shows open forwards, and its list closes them.
 - `better-config`: the settings dialog (the sliders button in the sidebar footer).
 - `git-graph` and `git-diff`: the graph button on each repo in Changes, and the diffs it opens.
 
