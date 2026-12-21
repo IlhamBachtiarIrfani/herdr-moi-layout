@@ -74,6 +74,8 @@ export const treeMethods = {
     const color = ignored ? t.dim : dir ? (holdsChange(this.marks, path) ? t.ansi3 : null) : markColor(change?.mark, t);
     const selected = !dir && this.isOpen(path);
     const marked = relative === this.cursor && this.showsCursor();
+    const into = this.dropFolder(relative, dir);
+    const target = dir && this.dropTo === relative;
     return h_flex()
       .id(`files-row-${relative}`)
       .h(26)
@@ -91,6 +93,10 @@ export const treeMethods = {
       .drag_paths([path], { on: this.on ?? null })
       .when(selected, (el) => el.bg(t.selected))
       .when(!selected, (el) => el.hover((s) => s.bg(t.hover)))
+      // Dropped files land in this folder, or a file's own folder.
+      .when(target, (el) => el.bg(`${t.accent}22`).border_color(t.accent))
+      .on_mouse_move((e, cx) => this.dragOver(into, e, cx))
+      .on_drop((e, cx) => this.dropped(into, e, cx))
       .on_click((event, cx) => {
         this.cursor = relative;
         if (!this.filterText()) this.treeFocus.focus();
@@ -235,6 +241,8 @@ export const treeMethods = {
     if (failure) root.child(Message(failure, true));
     if (shared("better-files.cleanupOverflow")) root.child(Message("Image cache cleanup is pending. Keep Better Files open to retry.", true));
     if (this.notice) root.child(Message(this.notice));
+    const strip = this.root ? this.sendStrip(t) : null;
+    if (strip) root.child(strip);
     const body = v_flex()
       .id("files-list")
       .flex_1()
@@ -244,6 +252,9 @@ export const treeMethods = {
       .track_scroll(this.treeScroll)
       .track_focus(this.treeFocus)
       .on_key_down((event, cx) => this.treeKey(event, cx))
+      .on_mouse_move((e, cx) => this.dragOver(null, e, cx))
+      .on_hover((on, cx) => { if (!on) this.dragGone(cx); })
+      .on_drop((e, cx) => this.dropped(null, e, cx))
       .p(6);
     if (!this.root) body.child(Message("Select a space to see its files."));
     else if (this.filterText()) this.matchesView(body, t);
@@ -260,7 +271,14 @@ export const treeMethods = {
         this.scrollTo = null;
       }
     }
-    root.child(body);
+    root.child(div().id("files-drop-area").relative().flex_1().min_h(0).flex().flex_col().child(body)
+      // The list's own leave doesn't come during a drag from outside: any move in the window
+      // outside this box, or with the button up, ends the overlay.
+      .when(this.dropTo != null, (el) => el.on_window_mouse_move((e, cx) => {
+        const { x, y } = e.local_position, b = e.bounds;
+        if (e.pressed_button !== "left" || x < 0 || y < 0 || x > b.width || y > b.height) this.dragGone(cx);
+      }))
+      .when(this.dropTo != null, (el) => el.child(this.dropOverlay(t))));
     if (this.composer) root.child(this.composerView());
     return root;
   },

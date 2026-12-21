@@ -34,6 +34,7 @@ import { keyMethods } from "./views/keys.js";
 import { contextMenuMethods } from "./views/context-menu.js";
 import { editMethods } from "./actions/edit.js";
 import { askMethods } from "./views/ask.js";
+import { sendMethods } from "./files/send.js";
 
 const DEFAULT_SETTINGS = { refresh: { tree: "10s" }, fileManager: { name: "", command: [] } };
 const SYNC_MS = 300;
@@ -155,6 +156,7 @@ Object.assign(
   contextMenuMethods,
   editMethods,
   askMethods,
+  sendMethods,
 );
 
 export default BetterFiles;
