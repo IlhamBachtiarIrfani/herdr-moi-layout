@@ -12,9 +12,9 @@
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { exec, home, appHome, readTextFile, watchFolder, agents, panes, layout, theme, settings, run, props } from "herdr";
+import { exec, machines, home, appHome, readTextFile, watchFolder, agents, panes, layout, theme, settings, run, props } from "herdr";
 import {
-  FAMILIES, bandColors, fillWidth, openPanes, groupAccounts, groupName, accountTitle, hint, percentWord,
+  FAMILIES, mergeReports, bandColors, fillWidth, openPanes, groupAccounts, groupName, accountTitle, hint, percentWord,
   shareLine, noDataText, metaText, calloutParts, lowCacheText, emptyStateTitle,
   footerText, errorText, earliestRunOut,
   usagebarCommand,
@@ -81,6 +81,22 @@ export default class AgentUsage extends View {
     return exec(command, argv);
   }
 
+  // usagebar on every other connected machine that has it in ~/.local/bin; a machine
+  // without it, or one that fails, just adds nothing.
+  async remoteReports(wantAll) {
+    const names = machines().filter((m) => m.name && m.layout === "ready").map((m) => m.name);
+    const runs = names.map(async (machine) => {
+      try {
+        const mine = agents().filter((a) => a.address?.startsWith(`${machine}/`));
+        const args = ["collect", "--format", "v1", ...(wantAll ? ["--all"] : []), "--panes", JSON.stringify(openPanes(mine, panes()))];
+        const r = await exec("/bin/sh", ["-c", 'b="$HOME/.local/bin/usagebar"; [ -x "$b" ] || exit 0; exec "$b" "$@"', "sh", ...args], { on: machine, timeout: 20000 });
+        const report = r.code === 0 && r.stdout.trim() ? JSON.parse(r.stdout) : null;
+        return report?.version === 1 ? { machine, report } : null;
+      } catch { return null; }
+    });
+    return (await Promise.all(runs)).filter(Boolean);
+  }
+
   // A filter change invalidates a collect. A slow same-selection refresh still
   // publishes, then the single queued rerun runs from finally.
   refresh(cx) {
@@ -96,8 +112,9 @@ export default class AgentUsage extends View {
         if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim() || `usagebar exited ${r.code}`);
         const report = JSON.parse(r.stdout);
         if (report.version !== 1) throw new Error(`unsupported usagebar report version ${report.version}`);
+        const remotes = await this.remoteReports(wantAll);
         if (stale()) return;
-        this.report = report; this.error = null; this.updatedAt = Date.now();
+        this.report = mergeReports(report, remotes); this.error = null; this.updatedAt = Date.now();
         this.watch(report, cx);
       } catch (e) {
         if (stale()) return;
@@ -309,7 +326,9 @@ export default class AgentUsage extends View {
     const rows = [];
     // A long limit used faster than it resets: its hover says when it runs out (the heading's badge says it too).
     const early = earliestRunOut([p]);
-    if (grouped) rows.push(div().h(24).flex().items_center().text_size(12.5).font_medium().child(accountTitle(p)));
+    if (grouped) rows.push(h_flex().h(24).gap(6).items_center().text_size(12.5)
+      .child(div().flex_none().font_medium().child(accountTitle(p)))
+      .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(t.dim).child(hint(p, home()))));
     for (const w of p.windows) {
       const band = bands[w.band] ?? t.muted;
       const full = (used ? w.displayPercent : 100 - w.displayPercent) >= 100;

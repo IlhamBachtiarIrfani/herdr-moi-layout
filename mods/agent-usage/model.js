@@ -60,6 +60,26 @@ export function openPanes(agents, panes) {
   }).filter((p) => p.agent);
 }
 
+// Other machines' reports joined to this one's: each provider tagged with its
+// machine, its percentages turned to this report's used/left wording, and
+// placed beside this machine's providers of the same family.
+export function mergeReports(local, remotes) {
+  const used = local?.limitPercent === "used";
+  const extra = remotes.flatMap(({ machine, report }) => (report?.providers ?? []).map((p) => ({
+    ...p, machine,
+    providerId: `${machine}/${p.providerId}`,
+    sameAccountAs: p.sameAccountAs && `${machine}/${p.sameAccountAs}`,
+    windows: report.limitPercent === local?.limitPercent ? p.windows : (p.windows ?? []).map((w) => {
+      const pct = used ? w.usedPercentage : 100 - w.usedPercentage;
+      return { ...w, displayPercent: pct, barFill: pct / 100 };
+    }),
+  })));
+  if (!local || !extra.length) return local;
+  const all = [...(local.providers ?? []), ...extra];
+  const families = [...new Set(all.map((p) => p.family))];
+  return { ...local, providers: families.flatMap((f) => all.filter((p) => p.family === f)) };
+}
+
 // Entries shown as rows (a second dir signed into an account already
 // listed folds into that row), grouped by family when 2+ share it.
 export function groupAccounts(report) {
