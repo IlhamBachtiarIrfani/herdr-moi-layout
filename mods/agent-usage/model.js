@@ -80,8 +80,43 @@ export function mergeReports(local, remotes) {
   return { ...local, providers: families.flatMap((f) => all.filter((p) => p.family === f)) };
 }
 
+// "1d 6h", "3h 36m", "12m": time until a reset, as usagebar writes it.
+export function untilText(ms) {
+  const m = Math.max(0, Math.round(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m % 60}m` : `${m}m`;
+}
+
+// One account across refreshes: its provider (with its machine) and its login.
+export const accountKey = (p) => `${p.providerId}|${p.identity ?? ""}`;
+
+// Every open Claude session writes its own last reading to one shared file, so an idle
+// session can put back old numbers: a lower percent, or no 5h window. Use within a window
+// only grows until it resets, so per account and window the latest reset wins, then the
+// highest use; a window a reading leaves out stays until it resets. memory: kept by the caller.
+export function steadyReport(report, memory, now) {
+  if (!report?.providers) return report;
+  const live = (w) => !w.resetsAt || w.resetsAt * 1000 > now;
+  const better = (old, w) =>
+    live(old) && (!live(w) || (old.resetsAt ?? 0) > (w.resetsAt ?? 0) ||
+      (old.resetsAt === w.resetsAt && old.usedPercentage > w.usedPercentage));
+  const providers = report.providers.map((p) => {
+    const key = accountKey(p);
+    const kept = memory.get(key) ?? {};
+    const out = {};
+    for (const w of p.windows ?? []) {
+      const old = kept[w.tag];
+      out[w.tag] = old && better(old, w) ? { ...old, resetIn: old.resetsAt ? untilText(old.resetsAt * 1000 - now) : w.resetIn } : w;
+    }
+    for (const [tag, old] of Object.entries(kept))
+      if (!out[tag] && old.resetsAt && live(old)) out[tag] = { ...old, resetIn: untilText(old.resetsAt * 1000 - now) };
+    memory.set(key, out);
+    return { ...p, windows: Object.values(out).sort((a, b) => (a.windowMinutes ?? 0) - (b.windowMinutes ?? 0)) };
+  });
+  return { ...report, providers };
+}
+
 // Entries shown as rows (a second dir signed into an account already
-// listed folds into that row), grouped by family when 2+ share it.
+// listed folds into that row), each account a card of its own.
 export function groupAccounts(report) {
   // Providers with nothing on this machine (usagebar's inUse) never show.
   const providers = (report?.providers ?? []).filter((p) => p.inUse !== false);
@@ -90,14 +125,8 @@ export function groupAccounts(report) {
     if (!p.sameAccountAs) continue;
     alsoIn.set(p.sameAccountAs, [...(alsoIn.get(p.sameAccountAs) ?? []), p.profileLabel || p.label]);
   }
-  const groups = [];
-  for (const p of providers.filter((p) => !p.sameAccountAs)) {
-    const last = groups[groups.length - 1];
-    const row = { ...p, alsoIn: alsoIn.get(p.providerId) ?? [] };
-    if (last && last.family === p.family) last.members.push(row);
-    else groups.push({ family: p.family, members: [row] });
-  }
-  return groups;
+  return providers.filter((p) => !p.sameAccountAs)
+    .map((p) => ({ family: p.family, members: [{ ...p, alsoIn: alsoIn.get(p.providerId) ?? [] }] }));
 }
 
 // A lone account is headed by its provider (a profile label such as

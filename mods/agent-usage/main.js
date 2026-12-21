@@ -14,7 +14,7 @@ import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { exec, machines, home, appHome, readTextFile, watchFolder, agents, panes, layout, theme, settings, run, props } from "herdr";
 import {
-  FAMILIES, mergeReports, bandColors, fillWidth, openPanes, groupAccounts, groupName, accountTitle, hint, percentWord,
+  FAMILIES, ago, mergeReports, steadyReport, accountKey, bandColors, fillWidth, openPanes, groupAccounts, groupName, accountTitle, hint, percentWord,
   shareLine, noDataText, metaText, calloutParts, lowCacheText, emptyStateTitle,
   footerText, errorText, earliestRunOut,
   usagebarCommand,
@@ -58,6 +58,21 @@ export default class AgentUsage extends View {
     this.watching = new Set(); this.watchedFiles = new Map(); this.fingerprints = new Map();
     this.lastWatchRefresh = 0; this.watchTrailing = false; this.watchDeadline = 0;
     this.generation = 0; this.rerun = false; this.tick = 0;
+    // Each account's windows as last shown, so a stale reading can't pull them back (model.js steadyReport).
+    // Kept across restarts, or the first reading after one could be a stale one.
+    try {
+      this.steady = new Map(JSON.parse(localStorage.getItem("steady") ?? "[]"));
+    } catch {
+      this.steady = new Map();
+    }
+    // Accounts folded to one line, kept across restarts.
+    try {
+      this.folded = new Set(JSON.parse(localStorage.getItem("folded") ?? "[]"));
+    } catch {
+      this.folded = new Set();
+    }
+    // Each machine's last good report: one failed run over ssh keeps it rather than dropping its rows.
+    this.lastRemote = new Map();
     this.paths = { binary: `${home()}/.local/bin/usagebar`, configDir: `${appHome()}/mods/agent-usage/usagebar` };
     cx.spawn(async (cx) => {
       try {
@@ -91,8 +106,10 @@ export default class AgentUsage extends View {
         const args = ["collect", "--format", "v1", ...(wantAll ? ["--all"] : []), "--panes", JSON.stringify(openPanes(mine, panes()))];
         const r = await exec("/bin/sh", ["-c", 'b="$HOME/.local/bin/usagebar"; [ -x "$b" ] || exit 0; exec "$b" "$@"', "sh", ...args], { on: machine, timeout: 20000 });
         const report = r.code === 0 && r.stdout.trim() ? JSON.parse(r.stdout) : null;
-        return report?.version === 1 ? { machine, report } : null;
-      } catch { return null; }
+        if (report?.version !== 1) return this.lastRemote.get(machine) ?? null;
+        this.lastRemote.set(machine, { machine, report });
+        return { machine, report };
+      } catch { return this.lastRemote.get(machine) ?? null; }
     });
     return (await Promise.all(runs)).filter(Boolean);
   }
@@ -114,7 +131,8 @@ export default class AgentUsage extends View {
         if (report.version !== 1) throw new Error(`unsupported usagebar report version ${report.version}`);
         const remotes = await this.remoteReports(wantAll);
         if (stale()) return;
-        this.report = mergeReports(report, remotes); this.error = null; this.updatedAt = Date.now();
+        this.report = steadyReport(mergeReports(report, remotes), this.steady, Date.now()); this.error = null; this.updatedAt = Date.now();
+        localStorage.setItem("steady", JSON.stringify([...this.steady]));
         this.watch(report, cx);
       } catch (e) {
         if (stale()) return;
@@ -225,14 +243,14 @@ export default class AgentUsage extends View {
   // No fit-to-content size in layouts, so size the sidebar block from what render draws.
   // ponytail: px estimates per row; wrapped notes/callouts are guessed at one line, re-tune if they clip.
   fitHeight(groups, count) {
-    let h = 42 + 1 + 6 + (this.error ? 27 : 0); // header, top border, error line
+    let h = 30 + 1 + (this.error ? 27 : 0); // header, top border, error line
     if (count === 0) return h + 110;
     groups.forEach((g, i) => {
-      h += 6 + 30 + 8 + (i > 0 ? 1 : 0);
+      h += 6 + 30 + (this.isFolded(g.members[0]) ? 6 : 8) + (i > 0 ? 1 : 0);
       for (const p of g.members) {
-        if (g.members.length > 1) h += 26;
-        h += 22 * p.windows.length;
-        if (shareLine(p, this.paths.showPaneShare)) h += 20;
+        const folded = this.isFolded(p);
+        if (!folded) h += 22 * p.windows.length;
+        if (!folded && shareLine(p, this.paths.showPaneShare)) h += 20;
         if (p.status === "needs-login" && p.note) h += 42;
       }
     });
@@ -295,41 +313,79 @@ export default class AgentUsage extends View {
     return f.tint ? svg(f.icon).size(size).flex_none().text_color(t.foreground) : image(f.icon).size(size).flex_none();
   }
 
-  // One heading per provider: icon, name, the account (email or home), and "stale" when the
+  // One card per account: icon, name, the account (email or home), and "stale" when the
   // numbers are old. Plan, source and freshness are in the heading's tooltip.
+  isFolded(p) {
+    return this.folded.has(accountKey(p));
+  }
+
+  toggleFold(p, cx) {
+    const key = accountKey(p);
+    if (!this.folded.delete(key)) this.folded.add(key);
+    localStorage.setItem("folded", JSON.stringify([...this.folded]));
+    cx.notify();
+  }
+
+  // A folded account's limits in short, "5h 9%  7d 98%", each in its colour; its resets are on hover.
+  compactLimits(p, t) {
+    const bands = bandColors(t);
+    return h_flex().id(`compact-${accountKey(p)}`).flex_none().gap(8).items_center().text_size(11.5)
+      .when(p.status === "stale", (el) => el.opacity(0.5))
+      .tooltip(p.windows.map((w) => `${w.tag} ${w.displayPercent}%${w.resetIn ? ` · resets ${w.resetIn}` : ""}`).join("\n"))
+      .children(p.windows.map((w) => h_flex().gap(4)
+        .child(div().text_color(t.dim).child(w.tag))
+        .child(div().text_color(bands[w.band] ?? t.muted).child(`${w.displayPercent}%`))));
+  }
+
+  // The arrow that ends an account's row; the whole row folds it.
+  foldArrow(p, t) {
+    return svg(`mods/agent-usage/chevron-${this.isFolded(p) ? "right" : "down"}.svg`).size(12).flex_none().text_color(t.dim);
+  }
+
   group(g, index, t, now) {
-    const first = g.members[0], grouped = g.members.length > 1;
-    const stale = !grouped && first.status === "stale";
+    const first = g.members[0];
+    const stale = first.status === "stale";
     const early = earliestRunOut(g.members);
+    const folded = this.isFolded(first);
     const about = g.members.map((p) => [accountTitle(p), p.planType, metaText(p, now, home()), p.currentLoginEmail && `login ${p.currentLoginEmail}`]
       .filter(Boolean).join(" · ")).join("\n");
+    const age = first.fetchedAtMs ? ago(first.fetchedAtMs, now) : null;
+    // Amber: a long limit used faster than it resets. Grey: old numbers, and how old.
+    const note = early
+      ? { icon: "triangle-alert", color: t.ansi3, text: `${early.tag} full in ${early.short}`,
+          hover: `At the current pace the ${early.tag} limit is full in ${early.short}, before it resets in ${early.resetIn}` }
+      : stale
+        ? { icon: "clock-fading", color: t.muted, text: age ? `from ${age}` : "old numbers",
+            hover: `Old numbers${age ? `, last read ${age}` : ""}. Use ${groupName(g)} once to update them.` }
+        : null;
     const heading = h_flex().id(`head-${index}`).h(30).gap(8).items_center().tooltip(about)
+      .cursor_pointer().on_click((_e, cx) => this.toggleFold(first, cx))
       .child(this.icon(g.family, t))
       .child(div().flex_none().font_semibold().child(groupName(g)))
       .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(t.dim)
-        .child(grouped ? `${g.members.length} accounts` : hint(first, home())))
-      .when(stale, (el) => el.child(div().flex_none().px(5).rounded(4).bg(t.ansi3 + "22").text_size(10.5).text_color(t.ansi3).child("stale")))
-      // A long limit used faster than it resets: which one, and when it would be full.
-      .when(Boolean(early), (el) => el.child(div().id(`early-${index}`).flex_none().px(5).rounded(4).bg(t.ansi3 + "22").text_size(10.5)
-        .text_color(t.ansi3).tooltip(`At the current pace the ${early.tag} limit is full in ${early.short}, before it resets in ${early.resetIn}`)
-        .child(`⚠ ${early.tag} full in ${early.short}`)));
-    return v_flex().id(`group-${index}`).px(14).pt(6).pb(8).when(index > 0, (el) => el.border_t(1).border_color(t.border))
+        .child(hint(first, home())))
+      .when(folded, (el) => el.child(this.compactLimits(first, t)))
+      // The card's note: words, then an icon. Folded, only the icon. Its place never moves, and
+      // every folded card keeps it so the percents line up.
+      .when(folded || Boolean(note), (el) => el.child(h_flex().id(`note-${index}`).flex_none().gap(6).items_center().text_size(11.5)
+        .when(Boolean(note), (el) => el.text_color(note.color).tooltip(note.hover).when(!folded, (el) => el.child(note.text)))
+        .child(note ? svg(`mods/agent-usage/${note.icon}.svg`).size(14).flex_none().text_color(note.color) : div().size(14).flex_none())))
+      .child(this.foldArrow(first, t));
+    return v_flex().id(`group-${index}`).px(14).pt(6).pb(folded ? 6 : 8).when(index > 0, (el) => el.border_t(1).border_color(t.border))
       .child(heading)
-      .children(g.members.map((p) => this.account(p, grouped, t, now)));
+      .children(g.members.map((p) => this.account(p, t, now)));
   }
 
   // One line per limit: tag, bar, percent, and when it resets.
-  account(p, grouped, t, now) {
+  account(p, t, now) {
     const bands = bandColors(t);
     const stale = p.status === "stale";
     const used = percentWord(this.report) === "used";
     const rows = [];
     // A long limit used faster than it resets: its hover says when it runs out (the heading's badge says it too).
     const early = earliestRunOut([p]);
-    if (grouped) rows.push(h_flex().h(24).gap(6).items_center().text_size(12.5)
-      .child(div().flex_none().font_medium().child(accountTitle(p)))
-      .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(t.dim).child(hint(p, home()))));
-    for (const w of p.windows) {
+    const folded = this.isFolded(p);
+    for (const w of folded ? [] : p.windows) {
       const band = bands[w.band] ?? t.muted;
       const full = (used ? w.displayPercent : 100 - w.displayPercent) >= 100;
       // The reset time always shows; the run-out estimate is on hover.
@@ -346,7 +402,7 @@ export default class AgentUsage extends View {
 
     }
     // Hidden unless local.json sets "showPaneShare": true (the per-pane split is noisy).
-    const share = shareLine(p, this.paths.showPaneShare);
+    const share = folded ? null : shareLine(p, this.paths.showPaneShare);
     if (share) {
       rows.push(h_flex().gap(6).py(2).items_start().text_size(11.5)
         .child(div().flex_none().text_color(t.dim).child(share.tag))
@@ -355,7 +411,7 @@ export default class AgentUsage extends View {
     if (p.status === "no-data") rows.push(div().py(3).text_size(12).text_color(t.dim).child(noDataText(p, home())));
     // The boxed callout is for something the user must fix (a login).
     else if (p.status === "needs-login" && p.note) rows.push(this.callout(p.note, t));
-    return v_flex().pl(24).when(grouped, (el) => el.pt(2)).children(rows);
+    return v_flex().pl(24).children(rows);
   }
 
   // A note with the command to run drawn as code (`grok login`).
