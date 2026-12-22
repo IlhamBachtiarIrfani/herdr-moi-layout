@@ -17,7 +17,8 @@ export async function handleLink({ link, source }) {
   const r = await exec("/bin/sh", [`${appHome()}/mods/remote-links/tunnel.sh`, target, String(port)], { timeout: 20000 });
   const here = r.stdout.trim();
   if (r.code !== 0 || !/^\d+$/.test(here)) throw new Error(`Couldn't open a tunnel to ${source.machine}:${port}`);
-  await exec("open", [`${scheme}://localhost:${here}${rest}`]);
+  // macOS has open, Linux xdg-open.
+  await exec("/bin/sh", ["-c", 'if [ "$(uname -s)" = Darwin ]; then open "$1"; else xdg-open "$1"; fi', "sh", `${scheme}://localhost:${here}${rest}`]);
   await shareTunnels();
   return "handled";
 }

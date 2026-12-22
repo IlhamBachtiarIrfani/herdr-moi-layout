@@ -41,11 +41,11 @@ export default class RemoteLinks extends View {
     const url = `http://localhost:${x.here}`;
     return h_flex().id(`tunnel-${x.pid}`).h(32).px(8).gap(8).items_center().rounded(6).text_size(12.5)
       .cursor_pointer().hover((s) => s.bg(t.hover))
-      .on_click(() => exec("open", [url]))
+      .on_click((_e, cx) => cx.open_url(url))
       .child(icon("arrow-left-right", 13).text_color(t.accent))
       .child(div().flex_none().font_medium().child(`localhost:${x.here}`))
       .child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(`→ ${x.machine}:${x.port}`))
-      .child(this.button(t, `open-${x.pid}`, icon("external-link", 13), "Open in browser", () => exec("open", [url])))
+      .child(this.button(t, `open-${x.pid}`, icon("external-link", 13), "Open in browser", (cx) => cx.open_url(url)))
       .child(this.button(t, `close-${x.pid}`, icon("x", 13), "Close this forward", (cx) => this.close([x.pid], cx)));
   }
 

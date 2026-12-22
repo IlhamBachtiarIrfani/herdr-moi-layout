@@ -6,7 +6,8 @@ import { exec, hc, setShared } from "herdr";
 export async function listTunnels() {
   const [ps, ms] = await Promise.all([
     // This user's processes only: another account's look-alike is not a forward of ours.
-    exec("/bin/sh", ["-c", 'pgrep -u "$(id -u)" -lf "ssh -f -N"']),
+    // ps, not pgrep: only ps prints whole command lines the same way on macOS and Linux.
+    exec("/bin/sh", ["-c", 'ps -ww -U "$(id -u)" -o pid=,args= | grep "[s]sh -f -N"']),
     hc(["machine", "ls", "--json"]),
   ]);
   const machines = JSON.parse(ms.stdout || "{}").machines ?? [];

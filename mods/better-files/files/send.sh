@@ -6,10 +6,13 @@ log=$1 dest=$2
 shift 2
 mkdir -p "$(dirname "$log")"
 (
-  # ponytail: macOS stat; Linux would need stat -c %s.
-  total=$(find "$@" -type f -exec stat -f %z {} + 2>/dev/null | awk '{s += $1} END {print s + 0}')
+  # GNU stat (Linux) takes -c, macOS stat -f.
+  if stat -c %s / >/dev/null 2>&1; then size="-c %s"; else size="-f %z"; fi
+  total=$(find "$@" -type f -exec stat $size {} + 2>/dev/null | awk '{s += $1} END {print s + 0}')
   echo "TOTAL $total"
-  rsync -r --progress -e "ssh -o BatchMode=yes" "$@" "$dest" 2>"$log.err" &
+  # DEST's path comes quoted for the remote shell. rsync 3.2.4+ would quote it again
+  # (and look for a folder with quotes in its name) without RSYNC_OLD_ARGS; older ones ignore it.
+  RSYNC_OLD_ARGS=1 rsync -r --progress -e "ssh -o BatchMode=yes" "$@" "$dest" 2>"$log.err" &
   echo "PID $!"
   wait $!
   echo "EXIT $?"
