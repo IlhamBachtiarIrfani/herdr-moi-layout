@@ -2,7 +2,7 @@
 // asks, does the work on the item's machine, and has the sidebar reread. (The shipped prompt
 // can't hand the typed name back: a mod command carries no arguments.)
 import { InputState } from "gpui-base";
-import { closeOverlay, exec, openOverlay, run } from "herdr";
+import { closeOverlay, exec, openOverlay, run, window } from "herdr";
 import { baseName, parentOf } from "../files/model.js";
 import { EXISTS, newFile, newFolder, remove, rename, trash } from "../files/ops.js";
 
@@ -44,7 +44,7 @@ export const editMethods = {
   // What to run for the answer, or { error }, or null for nothing to do.
   askPlan() {
     const op = this.askOp, target = this.askTarget;
-    if (op === "delete") return { cmd: target.on ? remove(target.path) : trash(target.path) };
+    if (op === "delete") return { cmd: target.on ? remove(target.path) : trash(target.path, window()?.platform) };
     const name = this.askInput.value().trim().replace(/\/+$/, "");
     if (!name) return { error: "Type a name." };
     if (op === "rename") {

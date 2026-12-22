@@ -46,7 +46,7 @@ borders `#ffffff18`, accent `#96b2d7`). The layout draws its own title bar; macO
 - **Files**: click a file to open it in its own tab (the tab is named after the file; clicking again selects it).
   Right-click for Open, Open Beside, Reveal in Finder, Send to Agent…, Show Diff (changed files), Copy Path,
   Copy Relative Path, Rename…, Delete; folders get New File…, New Folder… and Open in Terminal. Rename, new and delete
-  ask in the panel's own small dialog. Delete moves to the Trash on macOS.
+  ask in the panel's own small dialog. Delete moves to the Trash on macOS and Linux (`gio trash`).
 - **Editor**: one file per pane. Markdown opens rendered; images, PDF, SVG, HTML and CSV preview. Save, Preview and
   History buttons. Unsaved text survives closing the tab and restarting; a file opened beside keeps its own text.
 - **Cmd-click** a path in a terminal (`src/app.ts:42`) opens it at that line.

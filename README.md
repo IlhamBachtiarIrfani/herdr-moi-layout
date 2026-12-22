@@ -57,7 +57,7 @@ The layout brings its own look: Graphite, 12 px terminal text, a 336 px sidebar 
 Mods are trusted code. Before installing, know that:
 
 - Almost every mod runs programs: `git` for the panels, `gh` for pull requests, `find` for
-  file lists, `open`/`osascript` to reveal and trash files, a browser for HTML previews.
+  file lists, `open`/`osascript` (`gio` on Linux) to reveal and trash files, a browser for HTML previews.
 - `agent-usage` runs `usagebar`, which reads your agents' local session files and asks their providers for your
   usage limits with your signed-in accounts.
 - `branch-pr` reaches GitHub (through `gh`).
