@@ -12,8 +12,14 @@
       "description": "Where a space's tabs show: in the top bar, or only under the space in the sidebar (the top bar then says where you are).",
       "default": "sidebar",
       "choices": [
-        { "value": "top", "label": "Top bar" },
-        { "value": "sidebar", "label": "Sidebar only" }
+        {
+          "value": "top",
+          "label": "Top bar"
+        },
+        {
+          "value": "sidebar",
+          "label": "Sidebar only"
+        }
       ]
     }
   },
