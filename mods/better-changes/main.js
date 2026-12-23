@@ -43,7 +43,6 @@ class BetterChanges extends View {
     // Herdr hands a pane header its pane. One copy runs per pane, so it reads no Git.
     if (p.pane) {
       this.mode = "pane-header";
-      this.hovered = false;
       return;
     }
     if (p.overlay) {

@@ -59,10 +59,6 @@ export const paneHeaderMethods = {
       .border_b(1)
       .border_color(t.border)
       .text_size(12)
-      .on_hover((hovered, cx) => {
-        this.hovered = hovered;
-        cx.notify();
-      })
       .on_click(() => run("pane.focus", { pane }))
       .when(Boolean(pic), (el) => el.child(pic))
       .child(
@@ -113,8 +109,12 @@ export const paneHeaderMethods = {
         ),
       )
       .when(p.status === "done", (el) => el.child(div().size(7).flex_none().rounded(4).bg(t.done)))
-      .when(Boolean(this.hovered), (el) =>
-        el
+      // The pane buttons always show, so a click never lands on a button that just appeared.
+      .child(
+        h_flex()
+          .flex_none()
+          .gap(8)
+          .items_center()
           .when(p.mod === "better-changes", (el) => el.child(this.FullFileButton()))
           .child(
             this.paneButton(t, `ph-r-${pane}`, "split-right", "pane.split", {
