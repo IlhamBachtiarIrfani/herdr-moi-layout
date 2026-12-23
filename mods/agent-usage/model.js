@@ -243,6 +243,22 @@ export function footerText(updatedAt, busy, everyMs) {
   return updatedAt ? `Updated ${clock(updatedAt)} · every ${everyMs / 1000}s` : busy ? "Loading…" : "";
 }
 
+// Claude Code on AWS Bedrock (bedrock_usage.py's report): no limit, so tokens and an estimated cost.
+export const tokensText = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : `${n}`);
+export const costText = (c) => `~$${c >= 100 ? Math.round(c) : c.toFixed(2)}`;
+export const showAws = (b) => (b?.week?.tokens ?? 0) > 0;
+export function awsRows(b) {
+  return [["day", "Today, since midnight", b.today], ["7d", "The last 7 days", b.week]].map(([tag, when, x]) => ({
+    tag, tokens: `${tokensText(x.tokens)} tokens`, cost: costText(x.cost),
+    hover: `${when}: in ${tokensText(x.input)} · out ${tokensText(x.output)} · cache write ${tokensText(x.cacheWrite)} · cache read ${tokensText(x.cacheRead)}`,
+  }));
+}
+export function awsAbout(b, now) {
+  const n = b.sessions;
+  return [`${n} session${n === 1 ? "" : "s"} on AWS Bedrock in 7 days${b.lastAtMs ? `, last ${ago(b.lastAtMs, now)}` : ""}`,
+    "Cost at Anthropic list prices: an estimate, not the AWS bill"].join("\n");
+}
+
 // A failed usagebar run as a one-line message.
 export function errorText(message, binary, homeDir) {
   return String(message).includes("No such file")

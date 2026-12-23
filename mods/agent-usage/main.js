@@ -9,6 +9,8 @@
 // sessions trees. Paths come from local.json next to this file (written by
 // scripts/herdr-app-install.sh), else the defaults below.
 // The pure data-to-display logic lives in ./model.js (tested with `node --test`).
+// Claude Code on AWS Bedrock has no limit and no usagebar reading: ./bedrock_usage.py
+// counts its tokens from the saved conversations for the "Claude on AWS" card.
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
@@ -17,7 +19,7 @@ import {
   FAMILIES, ago, mergeReports, joinAccounts, steadyReport, accountKey, bandColors, fillWidth, openPanes, groupAccounts, groupName, accountTitle, hint, percentWord,
   shareLine, noDataText, metaText, calloutParts, lowCacheText, emptyStateTitle,
   footerText, errorText, earliestRunOut,
-  usagebarCommand,
+  usagebarCommand, showAws, awsRows, awsAbout, costText,
 } from "./model.js";
 
 const VISIBLE_MS = 60000; // ponytail: was 15 s; a collect costs ~1.3 s CPU. "r" or the refresh button reads now.
@@ -46,12 +48,14 @@ function parentDir(file) {
 // ~34 characters fit on a line of an account's 11.5px note in the 268px sidebar.
 const lines = (text) => Math.max(1, Math.ceil(String(text ?? "").length / 34));
 const MAX_PX = 440;
+const AWS_KEY = "claude-aws|bedrock"; // its fold, kept with the accounts' folds
 const monoFont = () => settings().font_family ?? "JetBrains Mono";
 
 export default class AgentUsage extends View {
   init(_props, cx) {
     this.handle = cx.focus_handle();
     this.report = null; this.error = null; this.busy = false; this.updatedAt = null;
+    this.bedrock = null; this.bedrockError = null;
     this.all = localStorage.getItem("filter") === "all";
     // props.providers (e.g. ["claude"]): show only these families, always, with no Open panes/All toggle.
     this.readOnly();
@@ -96,6 +100,15 @@ export default class AgentUsage extends View {
     return exec(command, argv);
   }
 
+  // This machine's Bedrock use. A failed run keeps the last numbers and says why in the error line.
+  async bedrockUsage() {
+    try {
+      const r = await exec("/usr/bin/python3", ["-I", `${appHome()}/mods/agent-usage/bedrock_usage.py`], { timeout: 60000 });
+      if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim() || `exited ${r.code}`);
+      this.bedrock = JSON.parse(r.stdout); this.bedrockError = null;
+    } catch (e) { this.bedrockError = `Claude on AWS: ${e?.message ?? e}`; }
+  }
+
   // usagebar on every other connected machine that has it in ~/.local/bin; a machine
   // without it, or one that fails, just adds nothing.
   async remoteReports(wantAll) {
@@ -124,6 +137,7 @@ export default class AgentUsage extends View {
     const panesArg = JSON.stringify(openPanes(agents(), panes()));
     cx.spawn(async (cx) => {
       let stale = () => token !== this.generation || wantAll !== this.all;
+      const bedrock = this.bedrockUsage();
       try {
         const r = await this.usagebar(["collect", "--format", "v1", ...(wantAll ? ["--all"] : []), "--panes", panesArg]);
         if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim() || `usagebar exited ${r.code}`);
@@ -138,6 +152,7 @@ export default class AgentUsage extends View {
         if (stale()) return;
         this.error = errorText(e?.message ?? e, this.paths.binary, home());
       } finally {
+        await bedrock;
         this.busy = false;
         if (this.rerun) this.refresh(cx);
         else this.pumpWatch(cx);
@@ -243,8 +258,9 @@ export default class AgentUsage extends View {
   // No fit-to-content size in layouts, so size the sidebar block from what render draws.
   // ponytail: px estimates per row; wrapped notes/callouts are guessed at one line, re-tune if they clip.
   fitHeight(groups, count) {
-    let h = 30 + 1 + (this.error ? 27 : 0); // header, top border, error line
+    let h = 30 + 1 + (this.errorLine() ? 27 : 0); // header, top border, error line
     if (count === 0) return h + 110;
+    if (this.awsShown()) h += 6 + 30 + (this.folded.has(AWS_KEY) ? 6 : 8 + 44) + (groups.length ? 1 : 0);
     groups.forEach((g, i) => {
       h += 6 + 30 + (this.isFolded(g.members[0]) ? 6 : 8) + (i > 0 ? 1 : 0);
       for (const p of g.members) {
@@ -273,7 +289,8 @@ export default class AgentUsage extends View {
       .filter((g) => !this.only || this.only.includes(g.family))
       .map((g) => ({ ...g, members: g.members.filter((p) => p.windows?.length) }))
       .filter((g) => g.members.length);
-    const count = groups.reduce((n, g) => n + g.members.length, 0);
+    const aws = this.awsShown();
+    const count = groups.reduce((n, g) => n + g.members.length, 0) + (aws ? 1 : 0);
     const px = this.fitHeight(groups, count);
     if (px !== this.fitted && (this.report || this.error)) { this.fitted = px; run("layout.resize", { id: "usage", px }); }
     return v_flex().id("agent-usage").size_full().min_h(0).overflow_hidden().border_t(1).border_color(t.border)
@@ -281,9 +298,10 @@ export default class AgentUsage extends View {
       .on_mouse_down("left", () => this.handle.focus())
       .on_key_down((e, cx) => { if (e.key === "r") { this.refresh(cx); cx.stop_propagation(); } })
       .child(this.header(t, count, cx))
-      .when(Boolean(this.error), (el) => el.child(div().px(14).py(6).text_size(11.5).text_color(t.ansi1).border_b(1).border_color(t.border).child(this.error)))
+      .when(Boolean(this.errorLine()), (el) => el.child(div().px(14).py(6).text_size(11.5).text_color(t.ansi1).border_b(1).border_color(t.border).child(this.errorLine())))
       .child(count === 0 ? this.empty(t) : v_flex().id("agent-usage-list").flex_1().min_h(0).overflow_y_scrollbar()
         .children(groups.map((g, i) => this.group(g, i, t, now)))
+        .when(aws, (el) => el.child(this.awsCard(groups.length, t, now)))
         .when((this.report?.lowCachePanes ?? []).length > 0, (el) => el.child(div().px(14).py(8).text_size(11.5).text_color(t.ansi1)
           .child(lowCacheText(this.report)))))
   }
@@ -412,6 +430,42 @@ export default class AgentUsage extends View {
     // The boxed callout is for something the user must fix (a login).
     else if (p.status === "needs-login" && p.note) rows.push(this.callout(p.note, t));
     return v_flex().pl(24).children(rows);
+  }
+
+  errorLine() {
+    return [this.error, this.bedrockError].filter(Boolean).join(" · ");
+  }
+
+  // Shown with Claude: in All, or while a Claude pane is open; only once AWS was used this week.
+  awsShown() {
+    if (!showAws(this.bedrock) || (this.only && !this.only.includes("claude"))) return false;
+    return this.all || agents().some((a) => (a.program?.key ?? a.app) === "claude");
+  }
+
+  // Claude Code on AWS Bedrock: no limit, so tokens and an estimated cost, today and over 7 days.
+  awsCard(index, t, now) {
+    const b = this.bedrock, folded = this.folded.has(AWS_KEY);
+    const rows = awsRows(b);
+    const toggle = (_e, cx) => {
+      if (!this.folded.delete(AWS_KEY)) this.folded.add(AWS_KEY);
+      localStorage.setItem("folded", JSON.stringify([...this.folded]));
+      cx.notify();
+    };
+    const heading = h_flex().id("head-aws").h(30).gap(8).items_center().tooltip(awsAbout(b, now))
+      .cursor_pointer().on_click(toggle)
+      .child(this.icon("claude", t))
+      .child(div().flex_none().font_semibold().child("Claude on AWS"))
+      .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(t.dim).child("Bedrock · no limit"))
+      .when(folded, (el) => el.child(h_flex().flex_none().gap(4).text_size(11.5)
+        .child(div().text_color(t.dim).child("7d")).child(div().text_color(t.muted).child(costText(b.week.cost))))
+        .child(div().size(14).flex_none()))
+      .child(svg(`mods/agent-usage/chevron-${folded ? "right" : "down"}.svg`).size(12).flex_none().text_color(t.dim));
+    return v_flex().id("group-aws").px(14).pt(6).pb(folded ? 6 : 8).when(index > 0, (el) => el.border_t(1).border_color(t.border))
+      .child(heading)
+      .when(!folded, (el) => el.child(v_flex().pl(24).children(rows.map((r) => h_flex().id(`aws-${r.tag}`).h(22).gap(8).items_center().tooltip(r.hover)
+        .child(div().w(24).flex_none().font_family(monoFont()).text_size(11.5).text_color(t.muted).child(r.tag))
+        .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(t.foreground).child(r.tokens))
+        .child(div().w(92).flex_none().text_right().text_size(12).text_color(t.muted).child(r.cost))))));
   }
 
   // A note with the command to run drawn as code (`grok login`).
