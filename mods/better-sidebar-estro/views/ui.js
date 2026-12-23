@@ -3,7 +3,7 @@
 // Herdr commands. Components return ordinary elements, so callers can chain.
 import { div, svg } from "gpui-kit";
 import { h_flex, v_flex, Popover } from "gpui-base";
-import { theme } from "herdr";
+import { theme, machines } from "herdr";
 
 // Plain px: Herdr scales a mod's sizes by zoom itself.
 export const TEXT = {
@@ -17,6 +17,16 @@ export const TEXT = {
 };
 const RADIUS = { small: 4, control: 6, row: 7 };
 export const SIZE = { group: 30, menu: 31, row: 28, icon: 26, iconSmall: 20 };
+
+// A machine's own colour, the same in the sidebar and the status bar (status-branch keeps a copy):
+// this computer blue, the others by name order violet, teal, amber, red, green. Fixed colours, not the
+// theme's ANSI ones: muted themes make those too close to tell apart.
+const MACHINE_COLORS = ["#c678dd", "#2bc4b4", "#e5a50a", "#ef6f6f", "#5fbf6a"];
+export function machineColor(name) {
+  if (!name) return "#4f9cf9";
+  const names = [...new Set(machines().map((m) => m.name).filter(Boolean))].sort();
+  return MACHINE_COLORS[Math.max(0, names.indexOf(name)) % MACHINE_COLORS.length];
+}
 
 export const Icon = (name, size = 14) =>
   svg(`mods/better-sidebar-estro/icons/${name}.svg`).size(size).flex_none();

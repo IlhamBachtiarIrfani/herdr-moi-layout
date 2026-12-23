@@ -1,7 +1,17 @@
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { spaces, agents, theme, run, window, keys, shared, openOverlay, checking } from "herdr";
+import { spaces, agents, machines, theme, run, window, keys, shared, openOverlay, checking } from "herdr";
 import { shareTunnels } from "./forwards.js";
+
+// A machine's own colour, the same in the sidebar and the status bar (a copy of better-sidebar-estro's):
+// this computer blue, the others by name order violet, teal, amber, red, green. Fixed colours, not the
+// theme's ANSI ones: muted themes make those too close to tell apart.
+const MACHINE_COLORS = ["#c678dd", "#2bc4b4", "#e5a50a", "#ef6f6f", "#5fbf6a"];
+function machineColor(name) {
+  if (!name) return "#4f9cf9";
+  const names = [...new Set(machines().map((m) => m.name).filter(Boolean))].sort();
+  return MACHINE_COLORS[Math.max(0, names.indexOf(name)) % MACHINE_COLORS.length];
+}
 
 function formatShortcut(keys, mac) {
   const labels = mac
@@ -86,7 +96,8 @@ export default class WorkspaceStatus extends View {
     const needs = list.filter(a => a.status === "blocked").length;
     const label = (icon, text) => h_flex().gap(6).items_center().child(svg(`mods/workspace-chrome/${icon}.svg`).size(13)).child(text);
     return h_flex().size_full().px(14).gap(16).items_center().bg(t.chrome).border_t(1).border_color(t.border).text_size(11.8).text_color(t.muted)
-      .child(label(space?.machine ? "server" : "monitor", space?.machine ?? "This computer"))
+      // Which machine you're on, in its sidebar colour.
+      .child(label(space?.machine ? "server" : "monitor", space?.machine ?? "This computer").text_color(machineColor(space?.machine)).font_medium())
       // Click the branch to switch it (the branch-switch picker); a folder of
       // repos has no single branch, so it offers the picker instead.
       .child(label("branch", space?.branch || "Switch branch").id("branch-switch").cursor_pointer().rounded(4).px(4)

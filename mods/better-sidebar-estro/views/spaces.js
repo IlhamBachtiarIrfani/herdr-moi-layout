@@ -21,7 +21,7 @@ import { PRStatusObserver, prPlaceKey, prAppearance } from "../git/pr-status.js"
 import { spaceFolder, checkoutKey, readCheckout } from "../git/checkouts.js";
 import { loadSettings, duration } from "../settings.js";
 import { DEFAULT_SETTINGS } from "../defaults.js";
-import { TEXT, Icon, IconButton, Badge, Rail, Menu, MenuLabel, MenuOption } from "./ui.js";
+import { TEXT, Icon, IconButton, Badge, Rail, Menu, MenuLabel, MenuOption, machineColor } from "./ui.js";
 
 // How the spaces list is ordered, picked from the menu beside New space and kept in shared
 // state like the agents' sort. Manual is Herdr's own order, the one dragging changes.
@@ -58,6 +58,11 @@ const AVATAR_COLORS = {
   ansi2: "#3fae6a",
   ansi1: "#d9649a",
 };
+
+// Text and icons on a machine's solid colour band.
+const INK = "#101014";
+// The band of a machine that isn't connected.
+const OFFLINE = "#7a7a85";
 
 // The symbols a space can get, as icons/space-<name>.svg (Lucide).
 const SPACE_SYMBOLS = [
@@ -733,28 +738,36 @@ export class Spaces {
     const connected = !m || machine?.state === "connected";
     const rebuilt = this.rebuilt(machine) || Boolean(repair);
     const login = this.loginCommand(m);
+    const color = machineColor(m);
     const head = h_flex()
       .id(`machine-${m ?? "local"}`)
       .h(26)
+      .my(3)
       .flex_none()
       .px(8)
-      .gap(7)
+      .gap(9)
       .items_center()
       .text_size(TEXT.caption)
-      .text_color(t.dim)
+      // A solid band in the machine's colour, with dark ink on it.
+      .rounded(6)
+      .text_color(INK)
+      // A machine Herdr can't reach turns grey: its colour comes back when it does.
+      .bg(connected ? color : OFFLINE)
       .cursor_pointer()
-      .hover((s) => s.bg(t.hover))
+      .hover((s) => s.opacity(0.9))
       .on_click((_e, cx) => {
         if (!this.folded.delete(m)) this.folded.add(m);
         localStorage.setItem("machines.folded", JSON.stringify([...this.folded]));
         cx.notify();
       })
-      .child(Icon(m ? "server" : "monitor", 13));
+      // In an 18 px box, so the icon and name line up with the space marks and names below.
+      .child(h_flex().w(18).flex_none().justify_center().child(Icon(m ? "server" : "monitor", 13)));
     return head
       .child(
         div()
           .flex_1()
           .truncate()
+          .font_semibold()
           .child(m ?? "This computer"),
       )
       .when(!connected && !rebuilt && !login, (el) =>
@@ -802,12 +815,16 @@ export class Spaces {
         ),
       )
       .when(connected, (el) => el.child(this.machineAddButton(m, t)))
+      // Another machine: wifi when connected, wifi-off when not. This computer is always there,
+      // so it keeps an empty slot of the same size to keep the buttons in line.
       .child(
-        div()
-          .size(6)
-          .rounded(3)
-          .flex_none()
-          .bg(connected ? t.ansi2 : t.dim),
+        m
+          ? h_flex()
+              .id(`machine-link-${m}`)
+              .flex_none()
+              .tooltip(connected ? "Connected" : `Not connected: ${(machine?.state ?? "asleep").replace(/_/g, " ")}`)
+              .child(Icon(connected ? "wifi" : "wifi-off", 13))
+          : div().size(13).flex_none(),
       )
       .child(Icon(`chevron-${this.folded.has(m) ? "right" : "down"}`, 11));
   }
@@ -823,10 +840,10 @@ export class Spaces {
       .px(5)
       .rounded(4)
       .border_1()
-      .border_color(t.border)
-      .text_color(t.muted)
+      .border_color(`${INK}59`)
+      .text_color(INK)
       .tooltip("New space on this machine")
-      .hover((s) => s.bg(t.hover).text_color(t.foreground))
+      .hover((s) => s.bg(`${INK}26`))
       .on_click((_e, cx) => {
         cx.stop_propagation();
         run("space.new", { machine: m ?? "" });
