@@ -1,5 +1,5 @@
-// Cmd-click (Ctrl-click) on a file path in a terminal: the file opens in its tab's editor
-// (`file-editor`), at the line and column the path ends with: `src/app.ts:42`, `src/app.ts:42:7`,
+// Cmd-click (Ctrl-click) on a file path in a terminal: the file opens in an editor (`file-editor`)
+// split to the right of that terminal, at the line and column the path ends with: `src/app.ts:42`, `src/app.ts:42:7`,
 // `src/app.ts(42,7)`, or the first line of a range or an anchor: `src/app.ts:5-12`,
 // `src/app.ts#L42`, `src/app.ts#L5-L12`. Herdr works the line and column out itself
 // (`link.line`, `link.column`) for every form but `(42,7)`; this mod's own reading is what's left.
@@ -8,7 +8,7 @@
 // opener: archives and unsupported binaries by their name, folders, missing files, and a
 // terminal outside any tab. A path in a terminal on another machine opens in the editor there.
 //
-// The file opens through `open-file.js`, like every other opener: its editor pane if it has one, else a new tab.
+// The file opens through `open-file.js`, like every other opener, with `beside`: a split of the clicked pane.
 import { spaces, panes, focused, shared, setShared, run, exec } from "herdr";
 import { openFile } from "./open-file.js";
 
@@ -66,6 +66,10 @@ export async function handleLink({ link, source }) {
   } catch {
     return "pass";
   }
-  openFile({ path, on }, { line, column: col }, h);
+  // Beside the clicked terminal, as a split to its right (the same file already open beside it is
+  // focused again). A terminal with no pane of its own (a layout block) opens it in a new tab.
+  const beside = Boolean(source.pane && panes().some((p) => p.pane === source.pane));
+  const at = { ...h, focused: () => ({ pane: source.pane, tab: source.tab }) };
+  openFile({ path, on }, { line, column: col, beside }, beside ? at : h);
   return "handled";
 }
