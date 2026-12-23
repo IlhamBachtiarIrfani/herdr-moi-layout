@@ -13,13 +13,15 @@ export function sendProgress(log) {
   const exit = /^EXIT (\d+)/m.exec(log)?.[1];
   let done = 0, current = 0, speed = "";
   for (const line of log.split("\n")) {
-    const segs = line.split("\r").map((s) => /^\s*(\d+)\s+\d+%\s+([\d.]+)(\w+\/s)/.exec(s)).filter(Boolean);
+    const segs = line.split("\r").map((s) => /^\s*([\d,.]+)B?\s+\d+%\s+([\d.,]+)(\w+\/s)/.exec(s)).filter(Boolean);
     if (!segs.length) continue;
     const last = segs[segs.length - 1];
+    // Newer rsyncs write 3,000,000 (some with a B), macOS's 3000000.
+    const bytes = Number(last[1].replace(/\D/g, ""));
     speed = `${last[2]} ${last[3]}`;
-    // A finished file's line ends in "(xfer#N, to-check=...)".
-    if (line.includes("xfer#")) { done += Number(last[1]); current = 0; }
-    else current = Number(last[1]);
+    // A finished file's line ends in "(xfer#N, to-check=...)", or "(xfr#N, to-chk=...)" on newer rsyncs.
+    if (/xfe?r#/.test(line)) { done += bytes; current = 0; }
+    else current = bytes;
   }
   const pct = total ? Math.min(100, Math.floor(((done + current) / total) * 100)) : 0;
   return { pct, speed, pid, exit: exit == null ? null : Number(exit) };
@@ -119,7 +121,7 @@ export const sendMethods = {
         const where = s.on ? `${s.on}:${s.dir}` : s.dir;
         const paths = s.names.map((n) => `${s.dir}/${n}`);
         if (s.exit === 0) {
-          await exec("/bin/sh", ["-c", 'printf %s "$1" | pbcopy', "sh", paths.join(" ")]);
+          cx.write_to_clipboard(paths.join(" "));
           notify({ title: `Sent ${s.names.length > 1 ? `${s.names.length} items` : s.names[0]}`, body: `to ${where} · path copied`, level: "success" });
           this.refresh(cx);
         } else if (s.cancelled) {

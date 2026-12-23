@@ -11,8 +11,9 @@ export const newFolder = (path) => sh(`${taken}; mkdir -p -- "$1"`, path);
 // A name that differs only in case is the same file on macOS, and is allowed.
 export const rename = (from, to) =>
   sh(`{ [ -e "$2" ] || [ -L "$2" ]; } && ! [ "$1" -ef "$2" ] && exit ${EXISTS}; mv -- "$1" "$2"`, from, to);
-// This computer (macOS): to the Trash, through Finder.
-export const trash = (path) => ({
+// This computer: to the Trash, through gio on Linux and Finder on macOS. A disk without a
+// Trash is an error the dialog shows, never a permanent delete.
+export const trash = (path, platform) => platform === "linux" ? { program: "gio", args: ["trash", "--", path] } : ({
   program: "osascript",
   args: ["-e", "on run argv", "-e", "set f to POSIX file (item 1 of argv)", "-e", 'tell application "Finder" to delete f', "-e", "end run", path],
 });
