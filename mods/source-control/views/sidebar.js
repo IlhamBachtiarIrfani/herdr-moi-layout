@@ -37,6 +37,10 @@ const LAYOUTS = [
   { id: "split", label: "Side by side", icon: "diff-split" },
 ];
 
+// Every row is rebuilt on each draw, and Herdr interrupts a draw that takes too
+// long. So a group draws this many rows, and "Show more" adds as many again.
+const GROUP_ROWS = 80;
+
 export const sidebarMethods = {
   // ── Preferences ───────────────────────────────────────────────────────────
 
@@ -348,8 +352,10 @@ export const sidebarMethods = {
 
   // A group's files, flat or nested as chosen in the options menu.
   addRows(list, scope, files) {
+    const limit = this.rowLimits?.[scope] ?? GROUP_ROWS;
     if (this.view === "flat") {
-      for (const file of files) list.child(this.fileRow(file, scope, 0));
+      for (const file of files.slice(0, limit)) list.child(this.fileRow(file, scope, 0));
+      this.addShowMore(list, scope, limit, files.length - limit);
       return;
     }
     const closed = new Set(
@@ -357,12 +363,34 @@ export const sidebarMethods = {
         .filter((key) => key.startsWith(`${scope}:`))
         .map((key) => key.slice(scope.length + 1)),
     );
-    for (const row of fileTree(files, closed))
+    const rows = fileTree(files, closed);
+    for (const row of rows.slice(0, limit))
       list.child(
         row.kind === "folder"
           ? this.folderRow(row, scope, closed.has(row.path))
           : this.fileRow(row.file, scope, row.depth),
       );
+    const hidden = rows.slice(limit).filter((row) => row.kind === "file").length;
+    this.addShowMore(list, scope, limit, hidden);
+  },
+
+  addShowMore(list, scope, limit, hidden) {
+    if (hidden <= 0) return;
+    list.child(
+      Row({
+        id: `more-${scope}`,
+        onClick: (cx) => {
+          this.rowLimits = { ...this.rowLimits, [scope]: limit + GROUP_ROWS };
+          cx.notify();
+        },
+      }).child(
+        div()
+          .flex_1()
+          .text_size(TEXT.small)
+          .text_color(theme().dim)
+          .child(`Show more (${hidden.toLocaleString()} hidden)`),
+      ),
+    );
   },
 
   folderRow(row, scope, closed) {
